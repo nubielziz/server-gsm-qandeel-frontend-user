@@ -34,16 +34,17 @@ import { AccountArea } from "./account-area";
 import { CategoryDrawerList, loadMenuCategories } from "./category-menu";
 import { CurrencySwitcherSlot } from "./currency-switcher-slot";
 import { Logo } from "./logo";
+import { LogoStrip } from "./logo-strip";
 import { NavLink } from "./nav-link";
 import { StoreHeaderFrame } from "./store-header-frame";
 import { ThemeToggle } from "./theme-toggle";
 
 // The nav row's items. Colours, hover and the selected look are `.nav-item` in globals.css (they depend on the pill's
-// state); one weight for every link, so selecting one never changes the row's widths. 40 px high like the old pill,
-// with a 44 px touch target.
+// state); one weight for every link, so selecting one never changes the row's widths. 44 px high; from
+// `xl` the text is a step larger (owner, 2026-12-01; below it the row is tight).
 const navLinkClasses =
-  "nav-item touch-target relative inline-flex h-10 items-center gap-2 rounded-full px-3 text-body font-medium " +
-  "[&_svg]:size-4 [&_svg]:shrink-0";
+  "nav-item relative inline-flex h-11 items-center gap-2 rounded-full px-3 text-body font-medium xl:px-4 xl:text-subheading xl:font-medium " +
+  "[&_svg]:size-4 [&_svg]:shrink-0 xl:[&_svg]:size-5";
 
 const drawerLinkClasses =
   "flex min-h-12 items-center gap-3 rounded-control px-3 text-body font-semibold text-ink transition-colors hover:bg-surface-muted " +
@@ -173,6 +174,7 @@ export async function StoreHeader() {
 
   return (
     <StoreHeaderFrame
+      strip={<LogoStrip label={t.logoStrip} />}
       logo={<Logo tagline />}
       search={searchCopy(false)}
       searchPhone={searchCopy(true)}

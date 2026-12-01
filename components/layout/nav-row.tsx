@@ -170,7 +170,7 @@ export function NavRow({ children, className }: NavRowProps) {
       ref={rowRef}
       width="wide"
       data-pill={placed ? "" : undefined}
-      className={cn("nav-row relative flex h-14 items-center gap-1", className)}
+      className={cn("nav-row relative flex h-16 items-center gap-1", className)}
     >
       {covered.length > 0 ? (
         // The links the pill covers get white text (the specificity beats the hover grey). Nothing is rendered on the

@@ -33,6 +33,8 @@ export const common = {
       remote: { short: "Remote", rest: "services" },
     },
   },
+  /** The row of logos above the header. */
+  logoStrip: "Tools and phone brands we work with",
   header: {
     skipToContent: "Skip to content",
     searchLabel: "Search services",

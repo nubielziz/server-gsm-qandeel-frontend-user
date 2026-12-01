@@ -18,6 +18,8 @@ import { Container } from "./container";
 import { NavRow } from "./nav-row";
 
 export type StoreHeaderFrameProps = {
+  /** The row above the bar (the logo strip, 2.75 rem high: the phone search row is placed under it and the bar). */
+  strip: ReactNode;
   logo: ReactNode;
   /** The search form of the desktop bar. */
   search: ReactNode;
@@ -43,7 +45,7 @@ function closeOnLinkClick(event: MouseEvent<HTMLElement>) {
 }
 
 /** The shop header layout: top bar, optional mobile search row, desktop nav row and the mobile menu drawer. */
-export function StoreHeaderFrame({ logo, search, searchPhone, switchers, account, nav, drawerContent, labels }: StoreHeaderFrameProps) {
+export function StoreHeaderFrame({ strip, logo, search, searchPhone, switchers, account, nav, drawerContent, labels }: StoreHeaderFrameProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRow = useRef<HTMLDivElement>(null);
   // One id per header: Next can keep a previous page (and its header) hidden in the DOM, and a command finds the first
@@ -60,7 +62,8 @@ export function StoreHeaderFrame({ logo, search, searchPhone, switchers, account
 
   return (
     <header className="vt-site-header border-b border-line bg-surface">
-      <Container width="wide" className="flex h-16 items-center gap-2 sm:gap-3 lg:gap-6">
+      {strip}
+      <Container width="wide" className="flex h-16 items-center gap-2 sm:gap-3 lg:h-18 lg:gap-6">
         {logo}
         <div className="hidden min-w-0 flex-1 justify-center lg:flex">
           <div className="w-full max-w-2xl">{search}</div>
@@ -90,13 +93,13 @@ export function StoreHeaderFrame({ logo, search, searchPhone, switchers, account
         </div>
       </Container>
 
-      {/* The phone row: in the top layer, laid over the page right under the 4 rem bar (the header is the first box of
+      {/* The phone row: in the top layer, laid over the page right under the 2.75 rem strip and the 4 rem bar (the header is the first box of
           the page), so opening it moves nothing. Hidden from `lg` up, where the bar holds the search. */}
       <div
         ref={searchRow}
         id={rowId}
         popover="auto"
-        className="absolute inset-x-0 top-16 bottom-auto m-0 w-auto overflow-visible border-x-0 border-y border-line bg-surface p-0 text-ink shadow-raised lg:hidden"
+        className="absolute inset-x-0 top-27 bottom-auto m-0 w-auto overflow-visible border-x-0 border-y border-line bg-surface p-0 text-ink shadow-raised lg:hidden"
         onToggle={(event) => {
           // React bubbles `toggle`: the combobox's own popover panel inside the row fires it each time it shows or hides,
           // and only the row's toggle may change the button or move the focus.

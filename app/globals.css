@@ -567,6 +567,36 @@
   }
 }
 
+/* ── Logo strip (components/layout/logo-strip.tsx) ───────────────────────────────────────────────────────────
+   The list is drawn twice and the pair moves by half its width, so the end meets the start. It moves by itself only for
+   visitors who allow motion, and the pointer holds it. */
+.logo-strip-view {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.logo-strip-copy {
+  display: none;
+}
+@keyframes logo-strip {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .logo-strip-view {
+    overflow: hidden;
+  }
+  .logo-strip-copy {
+    display: flex;
+  }
+  .logo-strip-track {
+    animation: logo-strip 110s linear infinite;
+  }
+  .logo-strip:hover .logo-strip-track {
+    animation-play-state: paused;
+  }
+}
+
 /* ── Page transitions (React <ViewTransition>, components/layout/page-transition.tsx) ──────────────────────────────
    Every shop page and every workspace page (/account, /merchant) is wrapped in a ViewTransition with
    `enter="page-enter" exit="page-exit" default="none"`: on a client navigation the old page fades out quickly and the new

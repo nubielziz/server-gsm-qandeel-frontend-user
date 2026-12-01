@@ -735,3 +735,10 @@ the desktop nav row (owner): the pill is hidden on pages without a current link;
 Built by a Sonnet implementer, reviewed by the lead. Merged and pushed on the owner's order.
 **Checks:** `gen:api` against the backend, typecheck, lint, the whole Vitest suite (2,095 tests), a production build, and a look in the browser at eight widths
 and in both themes against an isolated backend.
+
+## Logo strip above the header (2026-12-01, owner's request)
+
+A 44 px row above the shop header shows only logos: 29 tools of the live catalog, then 23 phone brands (`lib/store/logo-strip.ts`,
+`components/layout/logo-strip.tsx`). It glides without end, with no script; it holds under the pointer (no pause button, owner), and with reduced motion it
+stands still and scrolls by hand. The header is a little taller from `lg` (bar 72 px, nav row 64 px, links 44 px, larger text from `xl`). 25 tool logos were fetched from the vendors' own sites and channels (docs/LOGOS.md names the sources and the eight
+tools still without a file). The phone search row opens 2.75 rem lower.
