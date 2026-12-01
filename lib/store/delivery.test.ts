@@ -110,7 +110,7 @@ describe("shared strings (F01)", () => {
     expect(portal.nav.wallet).toBe("Wallet");
     expect(portal.storeBalance).toBe("Store balance");
     expect(common.header).toMatchObject({ storeBalance: "Store balance", myWallet: "Wallet" });
-    expect(common.nav).toMatchObject({ allCategories: "All categories", categories: "Categories" });
+    expect(common.nav).toMatchObject({ categories: "Categories" });
   });
   it("labels every top-up status", () => {
     const statuses = ["awaiting_payment", "in_review", "credited", "rejected", "cancelled"];

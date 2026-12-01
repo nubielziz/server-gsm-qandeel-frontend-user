@@ -29,6 +29,8 @@ export type StorePageListItem = S.GetStoreV1PagesResponse[number];
 export type ServiceAvailability = StoreServiceCard["availability"];
 /** `quantity` of a service page: `{ min, max, options }`; `options` are fixed packs, empty = any number from min to max. */
 export type StoreQuantityRule = StoreServiceDetail["quantity"];
+/** One banner of `GET /store/v1/home-banners` (active ones only, in order); `imageUrl` is a `/store/v1/media/` path. */
+export type HomeBanner = S.GetStoreV1HomeBannersResponse["banners"][number];
 export type HelpArticle = S.GetStoreV1HelpResponse[number];
 export type HelpArticleDetail = S.GetStoreV1HelpBySlugResponse;
 /** What kind of old address `GET /store/v1/legacy-slugs/:kind/:slug` looks up: a service, a content page or a help article. */

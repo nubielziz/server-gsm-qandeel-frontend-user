@@ -1,4 +1,4 @@
-// Pieces shared by the home page's banner cards (hero, track promo, featured collections, destination banners): the
+// Pieces shared by the home page's banner cards (the hero's fallback slide, destination banners): the
 // outlined tag, the owner's image on one side fading into the card, the lit surface shown while that image is missing,
 // and the arrow of their link buttons. Images are the owner's files (docs/IMAGE-PROMPTS.md), never drawn artwork.
 import { ArrowRight } from "lucide-react";
@@ -30,7 +30,7 @@ export type BannerArtProps = {
   file: string;
   alt: string;
   sizes: string;
-  /** `eager` for a banner above the fold (the hero, the track promo); default `lazy`. See `ImageSlot`. */
+  /** `eager` for a banner above the fold (the hero's fallback slide); default `lazy`. See `ImageSlot`. */
   loading?: "lazy" | "eager";
   /** `high` for the banner that is the largest image above the fold on some screen. See `ImageSlot`. */
   fetchPriority?: "high" | "low" | "auto";

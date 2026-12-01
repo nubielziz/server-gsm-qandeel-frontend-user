@@ -1,12 +1,12 @@
 // Home sections and the category menu (plan F31, BH §2.3 and §2.7): "Best sellers" (the API's `popular` sort, newest
 // first) beside "How it works", "New arrivals" (its `listedAt` sort) after the featured collections, and the categories of
-// `GET /store/v1/categories` with their service count in the header: an "All categories" menu on a desktop, a block in the
-// drawer on a phone. The tests read the same API through the site's own rewrite (`/store/v1/*`) and compare, so they
+// `GET /store/v1/categories` with their service count in the header's phone
+// drawer (the desktop nav row has no category menu since 2026-12-01). The tests read the same API through the site's own rewrite (`/store/v1/*`) and compare, so they
 // follow the demo data instead of repeating it. Nothing here changes data. The site caches catalog reads for up to
 // 30 s (plan D14) and other specs place orders, which can move the best sellers: values that come from the catalog are read
 // through `toPass` with a reload (F03 rules).
 // The last group is the header and the home page by rank: one account menu with one Sign out and no price list for any rank
-// (decision 003), the balance box with the same addresses for both ranks, and the currency choice kept on a retail account
+// (decision 003), the welcome card with the same addresses for both ranks, and the currency choice kept on a retail account
 // only. Every test that signs in uses a throwaway account (`freshAccount`).
 import { type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
@@ -20,11 +20,11 @@ const TEXT = {
   bestSellers: "Best sellers",
   newArrivals: "New arrivals",
   viewAll: "View all",
-  allCategories: "All categories",
   categories: "Categories",
+  removedFromRow: ["All services", "All categories"],
   openMenu: "Open menu",
   menu: "Menu",
-  navRow: ["All services", "IMEI services", "Server services", "File services", "Remote services", "Track an order", "Help center", "Support"],
+  navRow: ["IMEI services", "Server services", "File services", "Remote services", "Track an order", "Help center", "Support"],
 } as const;
 
 /** A row of the home sections holds this many cards at most. */
@@ -52,8 +52,6 @@ async function apiServices(request: APIRequestContext, sort: "popular" | "listed
 /** The accessible name of a category link: its name, then its `serviceCount` in brackets ("Apple (2)"). */
 const categoryName = (category: ApiCategory) => new RegExp(`^${escapeRegExp(category.name)}\\s*\\(${category.serviceCount}\\)$`);
 
-const servicesText = (n: number) => (n === 1 ? "1 service" : `${n} services`);
-
 const region = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 
 /** The titles of a section's cards, in order. */
@@ -62,21 +60,12 @@ const titlesOf = (section: Locator) => section.getByRole("article").getByRole("h
 /** The title links of a section's cards, as paths, in order. */
 const hrefsOf = (section: Locator) => section.getByRole("article").locator("h3 a").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
 
-/** Whether the page shows the phone layout (the menu button and the drawer) instead of the nav row. */
-const narrow = (page: Page) => (page.viewportSize()?.width ?? 0) < DESKTOP_NAV;
-
 /**
- * Opens the list of category links as the visitor does: on a desktop the "All categories" menu, on a phone the drawer and
- * its "Categories" block. Returns the element that holds the links.
+ * Opens the list of category links as a phone visitor does: the drawer and its "Categories" block. Returns the element that
+ * holds the links.
  */
 async function openCategories(page: Page): Promise<Locator> {
   const text = TEXT;
-  if (!narrow(page)) {
-    await page.getByRole("button", { name: text.allCategories, exact: true }).click();
-    const panel = page.getByRole("navigation", { name: text.categories, exact: true });
-    await expect(panel).toBeVisible();
-    return panel;
-  }
   await page.getByRole("button", { name: text.openMenu, exact: true }).click();
   const drawer = page.getByRole("dialog", { name: text.menu, exact: true });
   await expect(drawer).toBeVisible();
@@ -154,55 +143,6 @@ test.describe("sections", () => {
 });
 
 test.describe("category menu", () => {
-  test("lists every category with its count; a click opens the filtered list with the same total", async ({ page, request }) => {
-    test.skip(narrow(page), "a phone has the drawer's list (next test)");
-    let categories: ApiCategory[] = [];
-    await expect(async () => {
-      await go(page, "/en");
-      categories = await apiCategories(request);
-      expect(categories.length, "the demo catalog has categories with services").toBeGreaterThan(0);
-      await expectEveryCategory(await openCategories(page), categories);
-    }).toPass({ timeout: 90_000, intervals: [5_000] });
-
-    // The panel closes with Esc and gives the focus back to its button.
-    const trigger = page.getByRole("button", { name: TEXT.allCategories, exact: true });
-    await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("navigation", { name: TEXT.categories, exact: true })).toBeHidden();
-    await expect(trigger).toHaveAttribute("aria-expanded", "false");
-    await expect(trigger).toBeFocused();
-
-    // A click lands on the catalog filtered by that category: as many cards as the menu said (it fits one page of 24).
-    const target = categories.find((category) => category.serviceCount <= 24);
-    expect(target, "a category fits one page").toBeDefined();
-    const list = await openCategories(page);
-    await list.getByRole("link", { name: categoryName(target!) }).click();
-    await expect(page).toHaveURL(new RegExp(`/en/services\\?category=${escapeRegExp(target!.slug)}$`));
-    await expect(page.getByRole("heading", { level: 1, name: "All services" })).toBeVisible();
-    await expect(page.getByRole("article")).toHaveCount(target!.serviceCount);
-    // Only visible matches count: the hidden home page (see above) holds the same text.
-    await expect(page.getByText(servicesText(target!.serviceCount), { exact: true }).filter({ visible: true }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: `Remove filter: ${target!.name}` })).toBeVisible();
-    // The header is the same on every shop page.
-    await expect(page.getByRole("button", { name: TEXT.allCategories, exact: true })).toBeVisible();
-  });
-
-  test("the keyboard opens the menu: Arrow Down on the button moves into the list", async ({ page, request }) => {
-    test.skip(narrow(page), "a phone has the drawer's list");
-    const categories = await apiCategories(request);
-    await go(page, "/en");
-    const trigger = page.getByRole("button", { name: TEXT.allCategories, exact: true });
-    await trigger.focus();
-    await page.keyboard.press("ArrowDown");
-    const panel = page.getByRole("navigation", { name: TEXT.categories, exact: true });
-    await expect(panel).toBeVisible();
-    await expect(panel.getByRole("link").first()).toBeFocused();
-    if (categories.length > 1) {
-      await page.keyboard.press("ArrowDown");
-      await expect(panel.getByRole("link").nth(1)).toBeFocused();
-    }
-  });
-
   test("the drawer of a phone lists the categories in a Categories block, and a link closes the drawer", async ({ page, request }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     let categories: ApiCategory[] = [];
@@ -240,25 +180,21 @@ test.describe("narrow screens", () => {
     await expectNoHorizontalOverflow(page);
   });
 
-  test("the nav row holds the menu button at 1024 px, the narrowest desktop", async ({ page, request }) => {
+  test("the nav row fits at 1024 px, the narrowest desktop, without the links the owner removed", async ({ page }) => {
     await page.setViewportSize({ width: DESKTOP_NAV, height: 800 });
-    const categories = await apiCategories(request);
     await go(page, "/en");
-    const trigger = page.getByRole("button", { name: TEXT.allCategories, exact: true });
-    await expect(trigger).toBeVisible();
     await expectNoHorizontalOverflow(page);
     // Every link of the row ends inside the screen and none wraps onto a second line (a link is one 44 px line).
     const header = page.locator("header").first();
-    const row = [trigger, ...TEXT.navRow.map((name) => header.getByRole("link", { name, exact: true }))];
-    for (const item of row) {
+    for (const name of TEXT.navRow) {
+      const item = header.getByRole("link", { name, exact: true });
       await expectInsideViewport(page, item);
       expect((await item.boundingBox())?.height ?? Infinity, "a nav item wraps onto a second line").toBeLessThanOrEqual(48);
     }
-
-    // The open panel lies inside the screen.
-    const list = await openCategories(page);
-    await expect(list.getByRole("link")).toHaveCount(categories.length);
-    await expectInsideViewport(page, list);
+    for (const name of TEXT.removedFromRow) {
+      await expect(header.getByRole("link", { name, exact: true }).filter({ visible: true })).toHaveCount(0);
+      await expect(header.getByRole("button", { name, exact: true }).filter({ visible: true })).toHaveCount(0);
+    }
   });
 });
 
@@ -317,14 +253,14 @@ test.describe("the header and the home page by rank", () => {
     await expect(menu.locator('a[href^="/en/merchant"]')).toHaveCount(0);
   });
 
-  test("the balance box adds funds at the same address for both ranks", async ({ page }) => {
+  test("the welcome card adds funds at the same address for both ranks", async ({ page }) => {
     for (const rank of ["retail", "merchant"] as const) {
       await page.context().clearCookies();
       await freshAccount(page, { rank, signedIn: true });
       await go(page, "/en");
-      const main = page.getByRole("main");
-      await expect(main.getByRole("link", { name: "Open wallet" }).filter({ visible: true })).toHaveAttribute("href", "/en/account/wallet");
-      await expect(main.getByRole("link", { name: "Add funds" }).filter({ visible: true })).toHaveAttribute("href", "/en/account/wallet/add-funds");
+      const welcome = page.getByRole("region", { name: "Welcome back" });
+      await expect(welcome.getByRole("link", { name: "Open wallet", exact: true })).toHaveAttribute("href", "/en/account/wallet");
+      await expect(welcome.getByRole("link", { name: "Add funds", exact: true })).toHaveAttribute("href", "/en/account/wallet/add-funds");
     }
   });
 

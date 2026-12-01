@@ -44,6 +44,8 @@ const logoSizes = {
   md: "h-6 max-w-[7.5rem]",
   /** Tiles: 28 px high, narrower. */
   lg: "h-7 max-w-[6.5rem]",
+  /** A square mark (the home category rows): 28 px high and at most 28 px wide, the logo fits inside. */
+  mark: "h-7 max-w-7 [--plate-pad:2px]",
   /** In place of a service picture (quick view, service page): 64 px high. */
   xl: "h-16 max-w-[75%] [--plate-pad:12px]",
 } as const;

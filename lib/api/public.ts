@@ -11,6 +11,7 @@ import { pageWindow, storeServicesQuery, type ServiceListArgs } from "./store-qu
 import type {
   HelpArticle,
   HelpArticleDetail,
+  HomeBanner,
   LegacySlug,
   LegacySlugKind,
   StoreCategory,
@@ -59,6 +60,18 @@ export async function listStoreCategories(): Promise<StoreCategory[]> {
   cacheTag("store-categories");
   const body = await apiPublicGet<{ categories: StoreCategory[] }>("/store/v1/categories");
   return body.categories;
+}
+
+/**
+ * `GET /store/v1/home-banners`: the banners of the home slider, active ones in their order. Throws like every read here:
+ * the home page catches it and shows its fallback slide instead (components/store/home-hero).
+ */
+export async function listHomeBanners(): Promise<HomeBanner[]> {
+  "use cache";
+  cacheLife("catalog");
+  cacheTag("store-home-banners");
+  const body = await apiPublicGet<{ banners: HomeBanner[] }>("/store/v1/home-banners");
+  return Array.isArray(body?.banners) ? body.banners : [];
 }
 
 /** `GET /store/v1/services/:slug` in one currency; `null` when the service has no page under this slug. */

@@ -9,7 +9,7 @@ const store = (
   read: { ok: true, data: { available: "12.5000", balance: "12.5000", enabled: true, frozen: null, ...over } },
 });
 
-describe("the home page's balance box", () => {
+describe("the home hero's welcome card", () => {
   it("a visitor who is not signed in is invited to sign in", () => {
     expect(homeBalance(null)).toEqual({ kind: "signedOut" });
   });

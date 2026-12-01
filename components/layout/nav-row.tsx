@@ -1,16 +1,14 @@
 "use client";
-// NavRow: the desktop nav row of the shop header and its one black pill. The pill sits behind the selected link: the
-// current page's (`aria-current="page"`, set by NavLink) or, on pages without one such as the home page, the row's
-// default link (`data-nav-default`, "All services"). On a client navigation it slides and resizes to the new link
-// (a CSS transition on `translate` and `width`, globals.css `.nav-pill`), and the links' text turns white or grey when
-// the pill covers half of them (`data-pill-on`, timing in nav-pill-timing.ts), so the colour follows the slide.
+// NavRow: the desktop nav row of the shop header and its one black pill. The pill sits behind the current page's link
+// (`aria-current="page"`, set by NavLink); on pages without one, such as the home page, it is hidden. On a client
+// navigation it slides and resizes to the new link (a CSS transition on `translate` and `width`, globals.css `.nav-pill`),
+// and the links' text turns white or grey when the pill covers half of them (`data-pill-on`, timing in nav-pill-timing.ts), so the colour follows the slide.
 // - First placement, resizes and font loading: the pill jumps (no slide on page load). Only a change of the current
-//   link with a new address (pathname or query: "All services" to "IMEI services" is the same path) slides; a link that
+//   link with a new address (pathname or query: "IMEI services" to "File services" is the same path) slides; a link that
 //   resolves its active mark after hydration (NavLink's <Suspense>) jumps.
 // - Before this script runs (server HTML, no JavaScript) the selected link draws the black box itself (globals.css),
 //   so nothing moves when the pill takes over.
-// - Measured with offsetLeft/offsetWidth relative to the row, which are physical px. The
-//   "All categories" menu button is a row item like the links; it is never selected.
+// - Measured with offsetLeft/offsetWidth relative to the row, which are physical px.
 // - Not a React <ViewTransition>: a named view transition is drawn above the page and would hide the labels while
 //   it moves. Reduced motion: the global rule makes the transition instant and the colours switch at once.
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -19,7 +17,6 @@ import { Container } from "./container";
 import { colourSwitch, firstBezier, firstTimeMs, type Span } from "./nav-pill-timing";
 
 const CURRENT = 'a.nav-item[aria-current="page"]';
-const DEFAULT = ".nav-item[data-nav-default]";
 /** The href of a nav link: the key of the "covered" state (a link is replaced when its <Suspense> resolves, its href stays). */
 const hrefOf = (el: HTMLElement) => el.getAttribute("href") ?? "";
 /** A CSS string literal for an attribute selector. */
@@ -36,7 +33,7 @@ const px = (value: string, fallback: number) => {
 };
 
 export type NavRowProps = {
-  /** The row's links (NavLink with the `nav-item` class; one of them `data-nav-default`) and the category menu. */
+  /** The row's links (NavLink with the `nav-item` class). */
   children: ReactNode;
   className?: string;
 };
@@ -57,7 +54,7 @@ export function NavRow({ children, className }: NavRowProps) {
     if (!row || !pill) return;
     let timers: number[] = [];
     let last: { link: HTMLElement; box: Box } | null = null;
-    // The address the row last saw: the query counts, the catalog's type links differ from "All services" by it alone.
+    // The address the row last saw: the query counts, the catalog's type links differ by it alone.
     // A query change that leaves the current link (and its box) as it was is a no-op in place().
     const address = () => window.location.pathname + window.location.search;
     let path = address();
@@ -68,7 +65,7 @@ export function NavRow({ children, className }: NavRowProps) {
       for (const timer of timers) window.clearTimeout(timer);
       timers = [];
     };
-    const target = () => row.querySelector<HTMLElement>(CURRENT) ?? row.querySelector<HTMLElement>(DEFAULT);
+    const target = () => row.querySelector<HTMLElement>(CURRENT);
     const lit = () => Array.from(row.querySelectorAll<HTMLElement>("a.nav-item")).filter((el) => on.has(hrefOf(el)));
     const light = (link: HTMLElement) => {
       on.clear();
@@ -88,9 +85,20 @@ export function NavRow({ children, className }: NavRowProps) {
     /** Puts the pill on the selected link: a slide (`slide`, after a navigation) or a jump (first placement, resizes). */
     const place = (slide: boolean) => {
       const link = target();
+      // No current link (the home page, the catalog of every type): no pill. The next current link places it with a jump.
+      if (!link) {
+        pill.style.opacity = "0";
+        if (!last) return;
+        cancel();
+        last = null;
+        on.clear();
+        commit();
+        return;
+      }
       // Hidden (below `lg`, or a previous page Next keeps hidden in the DOM): nothing to measure. The ResizeObserver
       // places it when it shows.
-      if (!link || link.offsetWidth === 0) return;
+      if (link.offsetWidth === 0) return;
+      pill.style.opacity = "1";
       const box = boxOf(link);
       if (last && last.link === link && sameBox(last.box, box)) return;
       cancel();

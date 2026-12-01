@@ -1,7 +1,7 @@
-// StoreHeader (mockup "E-Commerce"): logo, search, currency, account area, then a nav row ("All services",
-// the "All categories" menu, the four service-type links "IMEI services", "Server services", "File services" and
-// "Remote services", and the other links) whose black pill marks the current page's link and slides to the next
-// one (components/layout/nav-row.tsx); on pages without a current link (the home page) it rests on "All services".
+// StoreHeader (mockup "E-Commerce"): logo, search, currency, account area, then a nav row (the four service-type links "IMEI services",
+// "Server services", "File services" and "Remote services", and the other links) whose black pill marks the current page's
+// link and slides to the next one (components/layout/nav-row.tsx); on pages without a current link (the home page) it is
+// hidden. "All services" and "All categories" left the row on 2026-12-01 (owner); the phone drawer keeps both.
 // A type link opens the catalog filtered to that type (`/services?type=imei`...). Its path is the one of "All services",
 // so the mark also reads the `type` parameter (NavLink `param` / `exceptParam`, active-path.ts): the type link is
 // current for exactly that one type, "All services" for the catalog without a type or with two or more, never both.
@@ -14,9 +14,9 @@
 // button (the logo's box sizes keep four controls inside 345 px, see components/layout/logo.tsx).
 // Static shell: only the account area and the currency picker read request data, each inside its own <Suspense>. The
 // categories are a cached catalog read (components/layout/category-menu.tsx): a change shows when the cache turns over.
-// The two "All services" links use `prefetch={true}`: their prefetch carries the catalog's first page (cached, URL data),
-// so the list shows at once on the click (plan P3.1, Next docs "Optimizing prefetching"). The nav row is hidden below `lg`
-// and the drawer link is not in the viewport while the drawer is closed, so each costs a server render only when seen.
+// The drawer's "All services" link uses `prefetch={true}`: its prefetch carries the catalog's first page (cached, URL data),
+// so the list shows at once on the click (plan P3.1, Next docs "Optimizing prefetching"). It is not in the viewport while
+// the drawer is closed, so it costs a server render only when seen.
 // Search (feature 29, backend plan §7): each copy of the search form (desktop bar, phone row) is wrapped in a
 // SearchEnhancer, which turns it into the search combobox on the first interaction (without JavaScript it stays a plain
 // GET form). The phone copy carries `autofocus`, so the row's popover focuses it inside
@@ -31,7 +31,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { SearchEnhancer } from "@/components/search/search-enhancer";
 import type { SearchComboboxLabels } from "@/components/search/search-combobox";
 import { AccountArea } from "./account-area";
-import { CategoryDrawerList, CategoryMenu, loadMenuCategories } from "./category-menu";
+import { CategoryDrawerList, loadMenuCategories } from "./category-menu";
 import { CurrencySwitcherSlot } from "./currency-switcher-slot";
 import { Logo } from "./logo";
 import { NavLink } from "./nav-link";
@@ -109,18 +109,6 @@ export async function StoreHeader() {
 
   const nav = (
     <>
-      {/* prefetch: the catalog's first page comes with the prefetch, not after the click (plan P3.1).
-          data-nav-default: the pill rests here on pages without a current link (the home page). */}
-      <NavLink href={p("/services")} exceptParam={exceptTypes} prefetch data-nav-default className={navLinkClasses}>
-        <LayoutGrid aria-hidden="true" />
-        {t.nav.allServices}
-      </NavLink>
-      <CategoryMenu
-        categories={categories}
-        label={t.nav.allCategories}
-        listLabel={t.nav.categories}
-        triggerClassName={navLinkClasses}
-      />
       {/* Text only: the row is tight. "services" is hidden below `xl` for sighted visitors (sr-only keeps it in the
           accessible name; the no-break space keeps the name "IMEI services" and the gap at `xl`). One inner span, so
           the link's flex gap does not open between the two words. */}

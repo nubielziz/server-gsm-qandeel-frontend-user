@@ -1835,6 +1835,25 @@ export type PostStoreV1HelpBySlugVoteBody = {
 /** 204 */
 export type PostStoreV1HelpBySlugVoteResponse = void;
 
+// ── GET /store/v1/home-banners — List the home page banners
+/** 200 */
+export type GetStoreV1HomeBannersResponse = {
+  banners: Array<{
+    /** Numeric record id. */
+    id: Id;
+    /** The heading and the alt text of the picture. */
+    title: string;
+    /** A path on the site or an `https` address; `null` when the banner has no link. */
+    linkUrl: string | null;
+    /** A root-relative path `/store/v1/media/<sha256>.<jpg|png|webp>`. */
+    imageUrl: string;
+    /** Pixels of the picture. */
+    width: number;
+    /** Pixels of the picture. */
+    height: number;
+  }>;
+};
+
 // ── GET /store/v1/legacy-slugs/:kind/:slug — Resolve an old address
 export type GetStoreV1LegacySlugsByKindBySlugParams = {
   kind: "service" | "page" | "help";
@@ -3279,6 +3298,7 @@ export interface ApiRoutes {
   "GET /store/v1/help": { query: GetStoreV1HelpQuery; params: never; body: never; response: GetStoreV1HelpResponse; status: 200 };
   "GET /store/v1/help/:slug": { query: never; params: GetStoreV1HelpBySlugParams; body: never; response: GetStoreV1HelpBySlugResponse; status: 200 };
   "POST /store/v1/help/:slug/vote": { query: never; params: PostStoreV1HelpBySlugVoteParams; body: PostStoreV1HelpBySlugVoteBody; response: PostStoreV1HelpBySlugVoteResponse; status: 204 };
+  "GET /store/v1/home-banners": { query: never; params: never; body: never; response: GetStoreV1HomeBannersResponse; status: 200 };
   "GET /store/v1/legacy-slugs/:kind/:slug": { query: never; params: GetStoreV1LegacySlugsByKindBySlugParams; body: never; response: GetStoreV1LegacySlugsByKindBySlugResponse; status: 200 };
   "POST /store/v1/marketing/unsubscribe/:token": { query: never; params: PostStoreV1MarketingUnsubscribeByTokenParams; body: never; response: PostStoreV1MarketingUnsubscribeByTokenResponse; status: 204 };
   "GET /store/v1/me": { query: never; params: never; body: never; response: GetStoreV1MeResponse; status: 200 };

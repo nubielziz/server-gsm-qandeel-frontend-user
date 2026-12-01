@@ -1,5 +1,5 @@
 // The signed-in account's wallet, read once per request for every part of the page that shows it (the header pill, the
-// frame's wallet item, the home box, the checkout, the wallet pages). An account has one live wallet, of the kind of its
+// frame's wallet item, the home welcome card, the checkout, the wallet pages). An account has one live wallet, of the kind of its
 // rank: a retail rank has the store balance (`GET /store/v1/me/wallet`, always USD), a merchant rank the portal wallet
 // (`GET /client/wallet`). The read asks who is signed in first and then exactly one wallet route, so the other family's
 // route (which refuses the rank with 403 RANK_NOT_ALLOWED) is never called.

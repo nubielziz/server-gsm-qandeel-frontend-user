@@ -156,6 +156,9 @@
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
   --animate-toast-in: toast-in var(--duration-base) var(--ease-standard);
   --animate-fade-in: fade-in var(--duration-base) var(--ease-standard);
+  /* The home slider's progress segment fills while its slide waits (components/store/home-hero/slider-controls.tsx, which sets
+     the duration inline from AUTOPLAY_MS). Transform only; it never runs under reduced motion. */
+  --animate-hero-progress: hero-progress 6s linear both;
 
   /* The notification bell's arrival (owner, 2026-11-15; components/notifications/bell.tsx): the icon swings from its top
      in decaying swings, the badge pops with a little overshoot, and its number rolls (up for a new item, down for a read).
@@ -177,6 +180,14 @@
     }
     100% {
       background-position: -100% 0;
+    }
+  }
+  @keyframes hero-progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
     }
   }
   @keyframes toast-in {
@@ -765,8 +776,7 @@
   }
 
   /* Desktop nav row of the shop header (components/layout/nav-row.tsx; links carry `.nav-item`). One black pill marks
-     the selected link: the current page's (`aria-current`), else the row's default ("All services", `data-nav-default`)
-     on pages without one, such as the home page.
+     the selected link: the current page's (`aria-current`); there is none on pages without one, such as the home page.
      - Server HTML, before hydration and without JavaScript (`.nav-row` without `data-pill`): the selected link itself
        is the black box.
      - Once the pill is placed (`data-pill`): the pill draws the box and slides to the next selected link; the link it
@@ -784,13 +794,11 @@
       background-color: var(--color-surface-muted);
     }
   }
-  .nav-row:not([data-pill]) a.nav-item[aria-current="page"],
-  .nav-row:not([data-pill]):not(:has(a.nav-item[aria-current="page"])) .nav-item[data-nav-default] {
+  .nav-row:not([data-pill]) a.nav-item[aria-current="page"] {
     color: var(--color-on-primary);
     background-color: var(--color-primary);
   }
-  .nav-row[data-pill] a.nav-item[aria-current="page"],
-  .nav-row[data-pill]:not(:has(a.nav-item[aria-current="page"])) .nav-item[data-nav-default] {
+  .nav-row[data-pill] a.nav-item[aria-current="page"] {
     background-color: transparent;
     transition-property: color;
   }

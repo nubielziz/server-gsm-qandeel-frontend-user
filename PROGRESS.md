@@ -724,3 +724,14 @@ desktop and the sign-up ones on mobile. The demo database of the isolated API wa
 first step), so the suite was run with `E2E_SKIP_SETUP=1`; the tests that failed did so on data the setup would have made (the merchant
 demo password, offered currencies, a stocked service), not on this change. Two expectations of `customer-profile.spec.ts` that assumed a
 new account has no country were corrected (staff now give one).
+
+## Home hero and banner slider; two nav links removed (2026-12-01, owner's request; backend decision 080)
+
+The home hero follows the owner's reference: Top Categories (from `xl`), the banner slider with a shortcut bar under it, the welcome card (sign in, or the
+wallet balance) and quick links (`components/store/home-hero/`). The banners are the pictures staff upload in the console (`GET /store/v1/home-banners`,
+`listHomeBanners`); with none, or when the read fails, the shop's own headline slide shows. The slider is a scroll-snap track with autoplay (6 s), pause,
+arrows, segments and swipe; it never runs under reduced motion. The balance box and the track promo left the hero. "All services" and "All categories" left
+the desktop nav row (owner): the pill is hidden on pages without a current link; the phone drawer keeps both.
+Built by a Sonnet implementer, reviewed by the lead. Merged and pushed on the owner's order.
+**Checks:** `gen:api` against the backend, typecheck, lint, the whole Vitest suite (2,095 tests), a production build, and a look in the browser at eight widths
+and in both themes against an isolated backend.

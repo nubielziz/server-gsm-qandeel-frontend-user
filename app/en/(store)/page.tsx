@@ -1,13 +1,14 @@
-// Shop home (mockup "E-Commerce", adapted to the API): dark hero with the visitor's balance box and the track promo, the brand
-// tiles, featured services, "how it works" beside the best sellers (a dense row of the API's `popular` sort), the
-// featured collections, the new arrivals (a dense row of its `listedAt` sort), the list of all services (filters, search,
-// sort, pages: its state is in the home URL) and banners to the rest of the site. A section whose list is empty is left out.
-// The hero, promo, steps and banners are static. Everything that reads the catalog (language-specific
-// cached reads), the visitor's currency cookie or the URL's query streams in behind <Suspense> with skeletons of the
-// same size. Every service price is a slot of the personal price layer (decision 003): an account of a merchant rank sees its
-// own prices in the cards; the hero's "Starting from" sums up the catalog at public prices, so it is left out for it.
-// The balance box (components/store/home-balance.tsx) reads the visitor's account and wallet: personal, never cached, also
-// behind <Suspense>. The round WhatsApp button floats over the page's bottom end corner (components/store/whatsapp-float.tsx).
+// Shop home (mockup "E-Commerce", adapted to the API): the hero row (components/store/home-hero: top categories, the banner
+// slider with the shortcut bar, the welcome card and quick links), the brand tiles, featured services, "how it works" beside
+// the best sellers (a dense row of the API's `popular` sort), the featured collections, the new arrivals (a dense row of its
+// `listedAt` sort), the list of all services (filters, search, sort, pages: its state is in the home URL) and banners to the
+// rest of the site. A section whose list is empty is left out.
+// The steps and banners are static. Everything that reads the catalog (language-specific cached reads), the visitor's
+// currency cookie or the URL's query streams in behind <Suspense> with skeletons of the same size. Every service price is a
+// slot of the personal price layer (decision 003): an account of a merchant rank sees its own prices in the cards; the
+// fallback hero slide's "Starting from" sums up the catalog at public prices, so it is left out for it.
+// The hero's welcome card reads the visitor's account and wallet: personal, never cached, also behind <Suspense>. The round
+// WhatsApp button floats over the page's bottom end corner (components/store/whatsapp-float.tsx).
 // Motion: the hero row never animates (LCP). The blocks below it fade and rise in as they scroll into view (CSS
 // scroll-driven `.reveal` / `.reveal-grid`, globals.css); a client navigation to the page plays the shop's page enter.
 import { Suspense, type ReactNode } from "react";
@@ -23,25 +24,19 @@ import {
   CatalogTiles,
   CatalogTilesSkeleton,
   DestinationBanners,
-  GuestPoint,
-  HeroPrice,
-  HeroPriceSpace,
-  HomeHero,
   HomePanel,
   HowItWorks,
   MiniGrid,
   MiniGridSkeleton,
-  TrackPromoCard,
   type CatalogTile,
 } from "@/components/store/home-parts";
-import { HomeBalance, HomeBalanceSkeleton } from "@/components/store/home-balance";
+import { HomeHeroRow } from "@/components/store/home-hero/hero-row";
 import { CollectionCards, CollectionCardsSkeleton } from "@/components/store/home-collections";
 import { HomeProducts, HomeProductsSkeleton } from "@/components/store/home-products";
-import { RetailOnly } from "@/components/store/own-price";
 import { ServiceCard, ServiceCardMini, ServiceGridSkeleton } from "@/components/store/service-card";
 import { WhatsAppFloat } from "@/components/store/whatsapp-float";
-import { getStoreConfig, listStoreServices } from "@/lib/api/public";
-import { catalogCollections, catalogCounts, lowestPrice, type CatalogCount } from "@/lib/catalog";
+import { listStoreServices } from "@/lib/api/public";
+import { catalogCollections, catalogCounts, type CatalogCount } from "@/lib/catalog";
 import { sortQuery, type ListSort } from "@/lib/catalog-facets";
 import { getCurrency } from "@/lib/currency";
 import { formatNumber } from "@/lib/format";
@@ -69,29 +64,7 @@ export default function HomePage(props: PageProps<"/en">) {
   return (
     <PageTransition>
       <Container width="wide" className="grid gap-8 py-5 lg:gap-10 lg:py-6">
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,25rem)]">
-          <HomeHero
-            t={t.home}
-            thirdPoint={
-              <Suspense fallback={<li aria-hidden="true" className="h-[1lh] w-36 rounded-badge bg-inverse-raised" />}>
-                <GuestPointFromConfig t={t.home} />
-              </Suspense>
-            }
-            price={
-              <RetailOnly as="div" fallback={<HeroPriceSpace />}>
-                <Suspense fallback={<HeroPriceSpace />}>
-                  <LowestPrice label={t.home.hero.from} />
-                </Suspense>
-              </RetailOnly>
-            }
-          />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[auto_1fr]">
-            <Suspense fallback={<HomeBalanceSkeleton />}>
-              <HomeBalance />
-            </Suspense>
-            <TrackPromoCard t={t.home} />
-          </div>
-        </div>
+        <HomeHeroRow />
 
         <Suspense fallback={<CatalogTilesSkeleton />}>
           <Tiles />
@@ -124,20 +97,6 @@ export default function HomePage(props: PageProps<"/en">) {
       <WhatsAppFloat />
     </PageTransition>
   );
-}
-
-/** Whether an account is needed comes from the shop config (cached): streamed so the page shell stays static. */
-async function GuestPointFromConfig({ t }: { t: StoreMessages["home"] }) {
-  const config = await getStoreConfig();
-  return <GuestPoint guestCheckout={config.policies.guestCheckout} t={t} />;
-}
-
-/** "Starting from": the lowest price of the catalog in the visitor's currency. Nothing for an empty catalog. */
-async function LowestPrice({ label }: { label: string }) {
-  const currency = await getCurrency();
-  const price = await lowestPrice(currency.code);
-  if (!price) return null;
-  return <HeroPrice amount={price.gross} currency={price.currency} decimals={currency.decimals} label={label} />;
 }
 
 /** "View all": the whole catalog, or in the sort of the section that links ("Best sellers" → `?sort=popular`). */

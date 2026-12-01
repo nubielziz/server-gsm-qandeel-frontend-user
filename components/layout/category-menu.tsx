@@ -1,20 +1,16 @@
 // The category menu of the shop header (plan F31, BH §2.3): the API's categories, each with its `serviceCount`, linking to
-// the catalog filtered by it (`/services?category=<slug>`, plan D12). Two views of one list: `CategoryMenu`, an "All
-// categories" popover in the desktop nav row, and `CategoryDrawerList`, a `<details>` block in the mobile drawer.
-// Server Components (the Menu they use is the only client part). The list comes from the cached read
+// the catalog filtered by it (`/services?category=<slug>`, plan D12): `CategoryDrawerList`, a `<details>` block in the
+// mobile drawer (the desktop nav row's "All categories" menu was removed on 2026-12-01: the home hero lists the top
+// categories). A Server Component. The list comes from the cached read
 // `listStoreCategories`, which holds only categories with at least one service; `loadMenuCategories` never throws, so
 // a failing read leaves the header without a menu instead of breaking every page.
 import Link from "next/link";
 import { ChevronDown, Tags } from "lucide-react";
-import { Menu, MenuItem } from "@/components/ui/menu";
 import { listStoreCategories } from "@/lib/api/public";
 import type { StoreCategory } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 import { sitePath } from "@/lib/site-path";
-
-/** Width in px of the desktop panel: room for a long category name, its count and the padding. */
-const PANEL_WIDTH = 288;
 
 /** The rows of the drawer list: a 44 px target (48 px is the drawer's own row) in the drawer's type scale. */
 const drawerItemClasses =
@@ -50,41 +46,6 @@ function CategoryRow({ category }: { category: StoreCategory }) {
       </span>
       <span className="num shrink-0 text-small font-normal text-ink-subtle">({formatNumber(category.serviceCount)})</span>
     </>
-  );
-}
-
-export type CategoryMenuProps = {
-  categories: StoreCategory[];
-  /** The trigger's text and accessible name ("All categories"). */
-  label: string;
-  /** The name of the list inside the panel ("Categories"). */
-  listLabel: string;
-  /** The look of the trigger: the nav row's link classes, so the button sits among the links. */
-  triggerClassName: string;
-};
-
-/**
- * Desktop: the "All categories" button of the nav row. It opens a panel (native popover: Esc and a click outside close
- * it, Up and Down move between the rows) with one link per category. Nothing when there are no categories.
- *
- * @example <CategoryMenu categories={await loadMenuCategories()} label="All categories" listLabel="Categories" triggerClassName={…} />
- */
-export function CategoryMenu({ categories, label, listLabel, triggerClassName }: CategoryMenuProps) {
-  if (categories.length === 0) return null;
-  return (
-    <Menu label={label} trigger={label} chevron align="start" width={PANEL_WIDTH} triggerClassName={cn(triggerClassName, "cursor-pointer aria-expanded:bg-surface-muted aria-expanded:text-ink")}>
-      <nav aria-label={listLabel}>
-        <ul>
-          {categories.map((category) => (
-            <li key={category.id}>
-              <MenuItem href={categoryHref(category)}>
-                <CategoryRow category={category} />
-              </MenuItem>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </Menu>
   );
 }
 

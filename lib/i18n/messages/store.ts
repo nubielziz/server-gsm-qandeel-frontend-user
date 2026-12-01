@@ -17,26 +17,51 @@ export const store = {
       from: "Starting from",
       artAlt: "Smartphones",
     },
-    balance: {
-      title: "Your balance",
+    welcome: {
+      title: "Welcome to IMEI-HUB",
+      signedOutText: "Sign in to order, track and manage your wallet.",
+      signIn: "Sign In",
+      register: "Register",
+      backTitle: "Welcome back",
       text: "Available in your wallet",
       addFunds: "Add funds",
       openWallet: "Open wallet",
-      signedOutText: "Sign in to see your wallet balance and add funds.",
-      signIn: "Sign in",
       noWalletText: "There is no wallet balance to show for this account.",
       myAccount: "My account",
+    },
+    categories: {
+      title: "Top Categories",
+      viewAll: "View all categories",
+    },
+    actions: {
+      label: "Quick actions",
+      addFunds: { title: "Add Funds", text: "Top up your wallet" },
+      placeOrder: { title: "Place Order", text: "Pick a service" },
+      myOrders: { title: "My Orders", text: "Codes & history" },
+      trackOrder: { title: "Track Order", text: "Check order status" },
+    },
+    quickLinks: {
+      title: "Quick Links",
+      bestSellers: { title: "Best Sellers", text: "Most ordered services" },
+      newArrivals: { title: "New Arrivals", text: "Latest tools added" },
+      bestPrices: { title: "Best Prices", text: "Lowest price first" },
+      allServices: { title: "All Services", text: "Browse the full catalogue" },
+    },
+    slider: {
+      region: "Featured offers",
+      /** "1 of 7" */
+      slide: "{n} of {total}",
+      /** "Go to slide 2: Title of the banner" */
+      goTo: "Go to slide {n}: {title}",
+      previous: "Previous slide",
+      next: "Next slide",
+      pause: "Pause the slideshow",
+      play: "Play the slideshow",
+      opensNewTab: "opens in a new tab",
     },
     whatsapp: {
       label: "Chat with us on WhatsApp",
       opensNewTab: "opens WhatsApp in a new tab",
-    },
-    promo: {
-      eyebrow: "Already ordered?",
-      title: "Track your order",
-      text: "Open the tracking link you saved after paying to see the status and the result.",
-      cta: "Track an order",
-      artAlt: "A smartphone being checked",
     },
     featured: {
       title: "Featured services",

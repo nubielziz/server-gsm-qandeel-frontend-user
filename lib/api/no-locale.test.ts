@@ -82,7 +82,7 @@ describe("no read of lib/api sends a language", () => {
   });
 
   it("the cached reads of public.ts", async () => {
-    answer = { status: 200, body: { categories: [], popular: [] } };
+    answer = { status: 200, body: { categories: [], popular: [], banners: [] } };
     await publicReads.getStoreConfig();
     await publicReads.listStoreServices({ currency: "USD" });
     await publicReads.listStoreServices(EVERY_FILTER);
@@ -93,11 +93,22 @@ describe("no read of lib/api sends a language", () => {
     await publicReads.listHelpArticles({ q: "imei", category: "Orders", start: 0, end: 20 });
     await publicReads.getHelpArticle("12-how-to");
     await publicReads.listPopularSearches();
+    await publicReads.listHomeBanners();
     answer = { status: 200, body: { path: "/help", slug: null } };
     await publicReads.getLegacySlug("help", "7-old-article");
     await publicReads.legacyPath("page", "old-page");
-    expect(urls).toHaveLength(12);
+    expect(urls).toHaveLength(13);
     expectNoLanguage(urls);
+  });
+
+  it("the home banners: one request without a query, the API's list as it is, none for a body without one", async () => {
+    const banner = { id: 1, title: "Offer", linkUrl: null, imageUrl: "/store/v1/media/a.jpg", width: 1400, height: 832 };
+    answer = { status: 200, body: { banners: [banner] } };
+    expect(await publicReads.listHomeBanners()).toEqual([banner]);
+    expect(new URL(urls[0]).pathname).toBe("/store/v1/home-banners");
+    expect(new URL(urls[0]).search).toBe("");
+    answer = { status: 200, body: {} };
+    expect(await publicReads.listHomeBanners()).toEqual([]);
   });
 
   it("the per-visitor search", async () => {
@@ -116,6 +127,7 @@ describe("no read of lib/api sends a language", () => {
       "legacyPath",
       "listContentPages",
       "listHelpArticles",
+      "listHomeBanners",
       "listPopularSearches",
       "listStoreCategories",
       "listStoreServices",

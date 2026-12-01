@@ -21,7 +21,6 @@ export const common = {
     help: "Help center",
     support: "Support",
     menu: "Menu",
-    allCategories: "All categories",
     categories: "Categories",
     /**
      * The four service-type links (they open the catalog filtered to a type). The desktop row shows `short` below `xl`

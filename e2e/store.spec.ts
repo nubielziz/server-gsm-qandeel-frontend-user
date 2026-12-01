@@ -17,7 +17,7 @@ const categoryCheckbox = (category: ApiCategory) =>
   new RegExp(`^${category.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\(${category.serviceCount}\\)`);
 
 test.describe("home", () => {
-  test("shows featured services priced in USD, brand and carrier tiles and the balance box", async ({ page }) => {
+  test("shows featured services priced in USD, brand and carrier tiles and the welcome card", async ({ page }) => {
     await page.goto("/en");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("IMEI checks");
     const featured = page.getByRole("region", { name: "Featured services" });
@@ -27,7 +27,8 @@ test.describe("home", () => {
       "href",
       "/en/checkout?service=atandt-usa-premier-unlock",
     );
-    await expect(page.getByText("Starting from")).toBeVisible();
+    // "Starting from" is a line of the hero's fallback slide: it shows only while the shop has no home banners.
+    await expect(page.getByText("Starting from").or(page.getByRole("region", { name: "Featured offers", exact: true })).first()).toBeVisible();
     const tiles = page.getByRole("navigation", { name: "Shop by brand or carrier" });
     await expect(tiles.getByRole("link", { name: "Apple 8 services" })).toHaveAttribute("href", "/en/services?brand=Apple");
     await expect(tiles.getByRole("link", { name: "AT&T 1 service" })).toHaveAttribute("href", "/en/services?network=AT%26T");
@@ -35,9 +36,10 @@ test.describe("home", () => {
     const bestSellers = page.getByRole("region", { name: "Best sellers" });
     await expect(bestSellers.getByRole("article")).toHaveCount(4);
 
-    // The balance box of a visitor who is not signed in leads to the sign-in page.
-    await expect(page.getByRole("heading", { level: 2, name: "Your balance" })).toBeVisible();
-    await expect(page.locator("main").getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/en/sign-in");
+    // The welcome card of a visitor who is not signed in leads to the sign-in and sign-up pages.
+    const welcome = page.getByRole("region", { name: "Welcome to IMEI-HUB" });
+    await expect(welcome.getByRole("link", { name: "Sign In", exact: true })).toHaveAttribute("href", "/en/sign-in");
+    await expect(welcome.getByRole("link", { name: "Register", exact: true })).toHaveAttribute("href", "/en/sign-up");
   });
 
   test("featured collections are the biggest brands and countries, list their best sellers and open the filtered catalog", async ({ page }) => {

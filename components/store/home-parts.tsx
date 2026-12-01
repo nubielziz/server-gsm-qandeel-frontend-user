@@ -1,25 +1,13 @@
-// Parts of the home page (mockup "E-Commerce"): dark hero, track promo, brand tiles, "how it works" and
-// the destination banners. They show only what the API can do: browse, track an order, open a ticket,
+// Parts of the home page below the hero (mockup "E-Commerce"; the hero is components/store/home-hero): brand tiles, "how
+// it works" and the destination banners. They show only what the API can do: browse, track an order, open a ticket,
 // become a merchant. No cart, favourites, stock or order counts. Card art is the owner's files
 // (docs/IMAGE-PROMPTS.md); until a file exists the card keeps its plain lit surface.
 import Link from "next/link";
-import {
-  Headset,
-  LayoutGrid,
-  LifeBuoy,
-  ListOrdered,
-  PackageSearch,
-  ShieldCheck,
-  Signal,
-  Store,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
+import { Headset, LayoutGrid, LifeBuoy, ListOrdered, Signal, Store, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { initialsOf } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Money } from "@/components/ui/money";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import type { StoreMessages } from "@/lib/i18n/messages/store";
@@ -30,103 +18,6 @@ import { ServiceCardMiniSkeleton } from "./service-card";
 import { Logo, logoFile } from "./service-art";
 
 type Home = StoreMessages["home"];
-
-/** One feature point of the hero (an icon and a short text). */
-export function HeroPoint({ icon, text }: { icon: ReactNode; text: string }) {
-  return (
-    <li className="flex items-center gap-2 [&_svg]:size-4 [&_svg]:text-on-inverse-muted">
-      {icon}
-      {text}
-    </li>
-  );
-}
-
-/** The third point says whether an account is needed: it depends on the shop's checkout policy, so the page streams it. */
-export function GuestPoint({ guestCheckout, t }: { guestCheckout: boolean; t: Home }) {
-  return <HeroPoint icon={<UserRound aria-hidden="true" />} text={guestCheckout ? t.hero.pointNoAccount : t.hero.pointAccount} />;
-}
-
-/** "$0.79 Starting from": the lowest listed price in the visitor's currency (the page streams it). */
-export function HeroPrice({ amount, currency, decimals, label }: { amount: string; currency: string; decimals: number; label: string }) {
-  return (
-    <p className="flex items-baseline gap-2.5">
-      {/* The amount shows first, like the mockup; it is still read as "Starting from $0.79". */}
-      <span className="text-small font-medium text-on-inverse-muted order-2">{label}</span>
-      <Money amount={amount} currency={currency} decimals={decimals} className="text-stat text-on-inverse" />
-    </p>
-  );
-}
-
-/** Holds the line of HeroPrice while the price loads, so the button under it does not move. */
-export function HeroPriceSpace() {
-  return (
-    <p aria-hidden="true" className="text-stat">
-      &nbsp;
-    </p>
-  );
-}
-
-export function HomeHero({ t, thirdPoint, price }: { t: Home; thirdPoint: ReactNode; price: ReactNode }) {
-  return (
-    <Card tone="inverse" className={cn("relative overflow-hidden lg:min-h-[25.5rem]", litSurface("home-hero.jpg", "inverse"))}>
-      {/* Eager instead of a preload: the largest image depends on the screen (this one from md up, the promo below it),
-          and Next's image docs advise against `preload` then. No high fetch priority, because phones hide this image
-          and the promo is their high-priority image (plan P4.2). */}
-      <BannerArt
-        file="home-hero.jpg"
-        alt={t.hero.artAlt}
-        sizes="(min-width: 768px) 45vw, 1px"
-        loading="eager"
-        tone="inverse"
-        className="hidden w-3/5 md:block"
-      />
-      <div className="relative flex flex-1 flex-col items-start justify-center gap-5 p-6 sm:p-8 md:max-w-[39rem] lg:p-10">
-        <OutlineTag tone="inverse">{t.hero.eyebrow}</OutlineTag>
-        <div className="grid gap-3">
-          <h1 className="text-hero text-on-inverse">{t.hero.headline}</h1>
-          <p className="text-body text-on-inverse-muted">{t.hero.subline}</p>
-        </div>
-        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-small font-medium text-on-inverse">
-          <HeroPoint icon={<ShieldCheck aria-hidden="true" />} text={t.hero.pointPay} />
-          <HeroPoint icon={<PackageSearch aria-hidden="true" />} text={t.hero.pointTrack} />
-          {thirdPoint}
-        </ul>
-        <div className="grid justify-items-start gap-4">
-          {price}
-          <ButtonLink href={sitePath("/services")} variant="inverse" endIcon={arrow}>
-            {t.hero.cta}
-          </ButtonLink>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-/** Dark promo card: where to track an order. */
-export function TrackPromoCard({ t }: { t: Home }) {
-  return (
-    <Card tone="inverse" className={cn("relative flex-1 overflow-hidden", litSurface("home-promo.jpg", "inverse"))}>
-      {/* Above the fold on phones: load it at once and first (plan P4.2), not when lazy loading reaches it. */}
-      <BannerArt
-        file="home-promo.jpg"
-        alt={t.promo.artAlt}
-        sizes="(min-width: 1024px) 14rem, 55vw"
-        loading="eager"
-        fetchPriority="high"
-        tone="inverse"
-        className="w-[55%]"
-      />
-      <div className={cn("relative flex flex-1 flex-col items-start justify-center gap-2.5 p-5 sm:p-6", siteImage("home-promo.jpg") && "max-w-[64%]")}>
-        <p className="text-micro uppercase text-on-inverse-muted">{t.promo.eyebrow}</p>
-        <h2 className="text-heading text-on-inverse">{t.promo.title}</h2>
-        <p className="max-w-[18rem] text-small text-on-inverse-muted">{t.promo.text}</p>
-        <ButtonLink href={sitePath("/track")} variant="inverse" size="sm" className="mt-1.5" endIcon={arrow}>
-          {t.promo.cta}
-        </ButtonLink>
-      </div>
-    </Card>
-  );
-}
 
 const tileClasses =
   "group flex h-full flex-col items-center justify-center gap-0.5 rounded-card border border-line bg-surface px-3 py-3.5 text-center shadow-card " +
