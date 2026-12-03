@@ -102,6 +102,13 @@ describe("MerchantOrdersTable (merchant rows)", () => {
     expect(html).not.toContain("/en/track/");
   });
 
+  it("marks the whole row as something to click on a computer, with the number link kept as the real link", () => {
+    const html = drawMerchant([merchantOrder()]);
+    // The click itself is the row component's (components/account/open-row.tsx); its rule is tested in lib/account/row-open.test.ts.
+    expect(html).toMatch(/<tr[^>]*class="[^"]*md:cursor-pointer[^"]*md:hover:bg-surface-muted/);
+    expect(html.match(/href="\/en\/account\/orders\/42"/g)).toHaveLength(1);
+  });
+
   it("shows the input, the quantity and the total of the row", () => {
     const html = drawMerchant([merchantOrder()]);
     expect(html).toContain("490154203237518");

@@ -6,7 +6,8 @@
 //   no number is presented as something it is not.
 // - MerchantOrdersTable: a merchant rank's orders (`GET /client/orders` rows), one markup for every screen. Its last column holds
 //   the Cancel and Verify buttons of the rows that have one (shop decision 010).
-// Where a row leads is decided in lib/account/order-href.ts. Server components (the actions cell is the one client component).
+// Where a row leads is decided in lib/account/order-href.ts. Server components; the client parts are the actions cell and the
+// merchant row itself, which opens its order on a click anywhere (shop decision 017: on a computer only the number was a link).
 import Link from "next/link";
 import { ArrowUpRight, FileText } from "lucide-react";
 import { orderHref } from "@/lib/account/order-href";
@@ -16,6 +17,7 @@ import { fmt } from "@/lib/i18n/define";
 import { account } from "@/lib/i18n/messages/account";
 import { common, statusLabel } from "@/lib/i18n/messages/common";
 import { merchant } from "@/lib/i18n/messages/merchant";
+import { OpenRow } from "@/components/account/open-row";
 import { OrderRowActions } from "@/components/merchant/order-actions";
 import { TypeBadge } from "@/components/merchant/type-badge";
 import { Badge } from "@/components/ui/badge";
@@ -124,7 +126,8 @@ export function OrdersTable({ orders, compact }: OrdersTableProps) {
 /**
  * The orders of a merchant rank (`GET /client/orders` rows). One markup for every screen: a `compact` table is the real
  * table from `md` up and short list rows on phones (line 1: number, status, total; line 2: service; then date, input,
- * quantity and check as small text). The number link covers the whole row on phones. A value a phone row would show as an
+ * quantity and check as small text). The number link covers the whole row on phones; from `md` up a click anywhere on the row
+ * opens the order too (`OpenRow`), and the text of a cell can still be selected and copied. A value a phone row would show as an
  * empty or default fact (a single unit, no check, no input) is dropped there. The last column, "Actions", has a small
  * Cancel button where `canCancel` and a small Verify button where `canVerify` (an em dash otherwise, dropped on phones);
  * on a phone the buttons take a line of their own above the row's link, so they stay clickable.
@@ -151,7 +154,7 @@ export function MerchantOrdersTable({ rows }: { rows: MerchantOrder[] }) {
       </TableHead>
       <TableBody>
         {rows.map((o) => (
-          <TableRow key={o.id}>
+          <OpenRow key={o.id} href={orderHref("client", o)}>
             <TableCell phone="title">
               <Link
                 href={orderHref("client", o)}
@@ -213,7 +216,7 @@ export function MerchantOrdersTable({ rows }: { rows: MerchantOrder[] }) {
                 <span className="text-ink-subtle">{t.shared.dash}</span>
               )}
             </TableCell>
-          </TableRow>
+          </OpenRow>
         ))}
       </TableBody>
     </Table>
