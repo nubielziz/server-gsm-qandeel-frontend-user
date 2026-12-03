@@ -25,7 +25,10 @@ const order: TrackedOrder = {
 
 const draw = async (token: string) => renderToStaticMarkup(await RetailOrder({ token }));
 
-beforeEach(() => request.get.mockReset());
+// A block body on purpose: a hook that returns a function has it called as its cleanup, and `mockReset()` returns the mock itself.
+beforeEach(() => {
+  request.get.mockReset();
+});
 
 describe("RetailOrder", () => {
   it("reads the order by its encoded token and draws the view under a way back to the orders list", async () => {
