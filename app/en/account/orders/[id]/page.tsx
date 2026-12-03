@@ -6,7 +6,6 @@
 // - every other rank (family "store"): the row's tracking token. The details, the result and the tracking timeline in one page
 //   (./retail-order.tsx), where a retail row of the orders list leads (lib/account/order-href.ts).
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
 import { Download } from "lucide-react";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/container";
@@ -76,7 +75,9 @@ async function Order({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireAccount(here);
   // The rank decides, never "is this a merchant?": a retail rank's segment is its row's tracking token.
   if (familyOf(me) === "store") return <RetailOrder token={id} />;
-  if (!/^[1-9]\d{0,15}$/.test(id)) notFound();
+  // A merchant rank that opens a tracking link (an order it placed before it was upgraded, or the link of a mail): the token is the
+  // credential of that read for any account, so it gets the same page a retail rank gets.
+  if (!/^[1-9]\d{0,15}$/.test(id)) return <RetailOrder token={id} />;
   const result = await settle(apiSessionGet<MerchantOrderDetail>(`${FAMILY_ROUTES.client.orders}/${id}`));
   if (!result.ok) return <PageError error={result.error} next={here} notFoundOn404 title={t.orders.title} />;
   const o = result.data;

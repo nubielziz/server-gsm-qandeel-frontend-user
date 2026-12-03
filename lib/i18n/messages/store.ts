@@ -11,7 +11,6 @@ export const store = {
       subline: "Choose a service, pay securely and follow your order in your account.",
       pointPay: "Secure online payment",
       pointTrack: "Track every order",
-      pointNoAccount: "No account needed",
       pointAccount: "All your orders in one account",
       cta: "Browse services",
       from: "Starting from",

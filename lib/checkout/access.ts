@@ -9,23 +9,22 @@ import { sitePath } from "@/lib/site-path";
 
 /**
  * What the opening page shows:
- * - `guest-form`: nobody is signed in and guest checkout is on: the form with an email field to type.
- * - `sign-in`: nobody is signed in and guest checkout is off: the way to sign in, no form.
+ * - `sign-in`: nobody is signed in: the way to sign in or to create an account, no form. There is no checkout without an account
+ *   (shop decision 013): an order lives in the account that bought it, so a buyer without one could never open it again.
  * - `account-form`: a signed-in account of a retail rank (or a rank kind this code does not know): the form with the account's
  *   email locked and its country filled in.
  * - `order-form`: a signed-in account of a merchant rank: its own order form (`POST /client/orders`, paid from its wallet). The
  *   retail form never mounts.
  */
-export type CheckoutAccess = "guest-form" | "sign-in" | "account-form" | "order-form";
+export type CheckoutAccess = "sign-in" | "account-form" | "order-form";
 
 /**
  * The way into the checkout for this visitor.
  *
  * @param me the signed-in account, or null for a visitor who is signed out
- * @param guestCheckout the shop's switch for checkouts without an account (`policies.guestCheckout`)
  */
-export function checkoutAccess(me: RankSource | null | undefined, guestCheckout: boolean): CheckoutAccess {
-  if (!me) return guestCheckout ? "guest-form" : "sign-in";
+export function checkoutAccess(me: RankSource | null | undefined): CheckoutAccess {
+  if (!me) return "sign-in";
   return rankKindOf(me) === "merchant" ? "order-form" : "account-form";
 }
 

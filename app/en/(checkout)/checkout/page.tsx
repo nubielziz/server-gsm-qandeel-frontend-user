@@ -158,7 +158,6 @@ async function CheckoutContent({ searchParams }: { searchParams: Promise<SearchP
         formKey={`${service.id}:${wanted ?? ""}`}
         form={form}
         fileNotice={fileNotice}
-        guestCheckout={config.policies.guestCheckout}
         signIn={{
           title: t.start.signInTitle,
           text: t.start.signInText,
@@ -179,15 +178,14 @@ async function CheckoutContent({ searchParams }: { searchParams: Promise<SearchP
  * - for a merchant rank, its own order form (`MerchantCheckout`), for every type of service. The shop's form is never mounted,
  *   so no checkout session is created;
  * - for anybody else, a file service's notice (`fileNotice`), which the shop checkout does not sell;
- * - the form, with a retail account's email locked and its country prefilled (or empty, for a guest checkout);
- * - with guest checkout switched off and nobody signed in, the way to sign in.
+ * - the form, with a retail account's email locked and its country prefilled;
+ * - with nobody signed in, the way to sign in or to create an account: there is no checkout without an account (decision 013).
  * Render it inside its own <Suspense> so the rest of the page stays in the prefetch.
  */
 async function AccountCheckout({
   formKey,
   form,
   fileNotice,
-  guestCheckout,
   signIn,
   merchant,
 }: {
@@ -195,13 +193,12 @@ async function AccountCheckout({
   form: Omit<CheckoutFormProps, "account">;
   /** The notice of a file service; null for every other service. */
   fileNotice: ReactNode;
-  guestCheckout: boolean;
   /** The signed-out card: "Sign in" (back to this checkout) and "Create an account" (the sign-up page; a link signs in, it never creates one). */
   signIn: { title: string; text: string; action: string; href: string; signUpAction: string; signUpHref: string };
   merchant: MerchantCheckoutProps;
 }) {
   const me = await getAccount();
-  const access = checkoutAccess(me, guestCheckout);
+  const access = checkoutAccess(me);
 
   if (access === "order-form") return <MerchantCheckout {...merchant} />;
   if (fileNotice) return fileNotice;

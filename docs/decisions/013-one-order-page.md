@@ -38,3 +38,14 @@ tracking page `/en/track/<token>`, outside the account; a merchant rank's row al
 `app/en/account/orders/[id]/page.test.tsx` and `retail-order.test.tsx`, `components/account/orders-table.test.tsx`, the footer, hero
 and overview tests, `lib/app-routes.test.ts`, `app/robots.test.ts`; the e2e specs `store`, `routing`, `account`, `checkout`,
 `balance-payment`, `stock-delivery`, `support`, `home-sections` and `pre-hydration` were moved to the new addresses.
+
+
+## Added in review (2026-12-03)
+
+- **No checkout without an account.** The owner: "we do not have guest accounts any more". An order lives in the account that
+  bought it, and the public tracking page is gone, so a guest could never open its order again. `checkoutAccess` therefore sends
+  every signed-out visitor to sign in or to create an account, whatever `policies.guestCheckout` says (the console's "Guest
+  checkout" switch no longer changes the shop). The home hero's point reads "All your orders in one account".
+- **A merchant rank and a tracking link.** An address of the order page that is not an order number is read as a tracking token
+  for a merchant rank too (a link of a mail, or an order placed before the account was upgraded): the token is the credential
+  of that read for any account.

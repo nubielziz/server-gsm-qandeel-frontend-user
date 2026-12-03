@@ -7,28 +7,25 @@ const retail = { email: "buyer@example.com", country: "DE", rank: { kind: "retai
 const merchant = { email: "ops@example.com", country: "JO", rank: { kind: "merchant" } };
 
 describe("checkoutAccess", () => {
-  it("gives a merchant rank its own order form, never the retail form, whether or not guests may buy", () => {
-    expect(checkoutAccess(merchant, true)).toBe("order-form");
-    expect(checkoutAccess(merchant, false)).toBe("order-form");
+  it("gives a merchant rank its own order form, never the retail form", () => {
+    expect(checkoutAccess(merchant)).toBe("order-form");
   });
 
   it("gives a retail rank the form with its own account", () => {
-    expect(checkoutAccess(retail, true)).toBe("account-form");
-    expect(checkoutAccess(retail, false)).toBe("account-form");
+    expect(checkoutAccess(retail)).toBe("account-form");
   });
 
-  it("gives a visitor who is signed out the guest form, or the way to sign in when guest checkout is off", () => {
-    expect(checkoutAccess(null, true)).toBe("guest-form");
-    expect(checkoutAccess(undefined, true)).toBe("guest-form");
-    expect(checkoutAccess(null, false)).toBe("sign-in");
+  it("gives a visitor who is signed out the way to sign in: there is no checkout without an account (decision 013)", () => {
+    expect(checkoutAccess(null)).toBe("sign-in");
+    expect(checkoutAccess(undefined)).toBe("sign-in");
   });
 
   it("fails closed to the retail rights: only the exact word merchant leaves the retail form", () => {
     for (const kind of ["partner", "", "Merchant", "b2b", undefined, null]) {
-      expect(checkoutAccess({ rank: { kind } }, false), String(kind)).toBe("account-form");
+      expect(checkoutAccess({ rank: { kind } }), String(kind)).toBe("account-form");
     }
-    expect(checkoutAccess({}, true)).toBe("account-form");
-    expect(checkoutAccess({ rank: null }, true)).toBe("account-form");
+    expect(checkoutAccess({})).toBe("account-form");
+    expect(checkoutAccess({ rank: null })).toBe("account-form");
   });
 });
 

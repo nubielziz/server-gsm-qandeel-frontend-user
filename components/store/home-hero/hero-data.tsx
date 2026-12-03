@@ -6,7 +6,7 @@ import { Suspense, type ReactNode } from "react";
 import { loadMenuCategories } from "@/components/layout/category-menu";
 import { RetailOnly } from "@/components/store/own-price";
 import { readAccountWallet } from "@/lib/account/wallet-read";
-import { getStoreConfig, listHomeBanners } from "@/lib/api/public";
+import { listHomeBanners } from "@/lib/api/public";
 import { lowestPrice } from "@/lib/catalog";
 import { getCurrency } from "@/lib/currency";
 import { store, type StoreMessages } from "@/lib/i18n/messages/store";
@@ -51,13 +51,11 @@ export async function HeroWelcome() {
 }
 
 /**
- * The fallback slide's third point says whether an account is needed: the shop config is cached, so this streams in. The
- * fallback shows when the API fails, so its streamed parts fail soft too: no point, no price, never an error page.
+ * The fallback slide's third point: every order is in the buyer's account. It read the guest checkout policy of the shop config
+ * until decision 013 (there is no checkout without an account now), so it needs no read and can never fail.
  */
-export async function GuestPointFromConfig({ t }: { t: StoreMessages["home"] }) {
-  const config = await getStoreConfig().catch(() => null);
-  if (!config) return null;
-  return <GuestPoint guestCheckout={config.policies.guestCheckout} t={t} />;
+export function GuestPointFromConfig({ t }: { t: StoreMessages["home"] }) {
+  return <GuestPoint t={t} />;
 }
 
 /** The lowest price of the catalog in the visitor's currency (with that currency), or null for an empty catalog. */

@@ -1,7 +1,7 @@
 // The page that opens a checkout (`/checkout?service=<slug>`): what each kind of visitor is shown. A retail account gets the form with
 // its own email locked; a merchant rank gets its own order form at the same address (decision 003) and the shop's form is never
-// mounted (so no checkout session can be created for it); a visitor gets the guest form, or the way to sign in when guest checkout
-// is off. A file service: the notice to order it through support for everybody but a merchant rank, whose order form takes it.
+// mounted (so no checkout session can be created for it); a visitor who is signed out gets the way to sign in (there is no checkout
+// without an account, decision 013). A file service: the notice to order it through support for everybody but a merchant rank, whose order form takes it.
 // The reads are replaced; the page's own code runs and its tree is read without rendering the components in it.
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -135,18 +135,9 @@ describe("the page that opens a checkout", () => {
     }
   });
 
-  it("shows a visitor who is signed out the guest form with no account", async () => {
+  it("shows a visitor who is signed out only the way to sign in, whatever the guest checkout policy says (decision 013)", async () => {
     reads.account.mockResolvedValue(null);
-    const form = find(await opened(), (element) => element.type === CheckoutForm);
-    expect(form).not.toBeNull();
-    expect(form!.props.account).toBeNull();
-    // The way to sign in names no account type and comes back to this checkout.
-    expect(String(form!.props.signInHref)).toBe("/en/sign-in?next=%2Fen%2Fcheckout%3Fservice%3Dicloud-clean");
-  });
-
-  it("shows a visitor who is signed out only the way to sign in when guest checkout is off", async () => {
-    reads.account.mockResolvedValue(null);
-    reads.config.mockResolvedValue({ currencies: [], taxRates: [], policies: { guestCheckout: false } });
+    // The policy is on in the config of this file: an order lives in an account now, so the shop no longer follows it.
     const shown = await opened();
     expect(find(shown, (element) => element.type === CheckoutForm)).toBeNull();
     expect(find(shown, (element) => element.type === PriceListCard)).toBeNull();

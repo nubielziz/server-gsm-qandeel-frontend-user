@@ -23,9 +23,9 @@ export function HeroPoint({ icon, text }: { icon: ReactNode; text: string }) {
   );
 }
 
-/** The third point says whether an account is needed: it depends on the shop's checkout policy, so the page streams it. */
-export function GuestPoint({ guestCheckout, t }: { guestCheckout: boolean; t: Home }) {
-  return <HeroPoint icon={<UserRound aria-hidden="true" />} text={guestCheckout ? t.hero.pointNoAccount : t.hero.pointAccount} />;
+/** The third point: every order is in the buyer's account (there is no checkout without one, decision 013). */
+export function GuestPoint({ t }: { t: Home }) {
+  return <HeroPoint icon={<UserRound aria-hidden="true" />} text={t.hero.pointAccount} />;
 }
 
 /** "$0.79 Starting from": the lowest listed price in the visitor's currency (the page streams it). */

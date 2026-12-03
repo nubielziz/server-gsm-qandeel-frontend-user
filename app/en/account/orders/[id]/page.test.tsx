@@ -1,6 +1,6 @@
 // One address, two orders (./page.tsx, shop decision 013): the rank's family decides what the `[id]` segment holds. A retail rank
-// gets the order page of its tracking token and is never sent away; a merchant rank keeps its own order page by id, with the
-// check that the id is a number.
+// gets the order page of its tracking token and is never sent away; a merchant rank keeps its own order page by id, and an
+// address that is not a number is read as a tracking token for it too.
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -90,10 +90,13 @@ describe("the order page of the account", () => {
     expect(request.get).toHaveBeenCalledWith("/client/orders/42");
   });
 
-  it("answers a merchant rank's address that is not an order number with not found, and reads nothing", async () => {
+  it("gives a merchant rank whose address is not an order number the page of that tracking token, and reads nothing itself", async () => {
+    // A tracking link of a mail, or of an order placed before the account became a merchant: the token is the credential.
     request.account.mockResolvedValue(rank("merchant"));
     for (const id of ["t_abc123", "0", "01", "4 2", "-1"]) {
-      await expect(open(id), id).rejects.toThrow("not found");
+      const answer = await open(id);
+      expect(answer.type, id).toBe(RetailOrder);
+      expect((answer.props as { token: string }).token, id).toBe(id);
     }
     expect(request.get).not.toHaveBeenCalled();
   });
