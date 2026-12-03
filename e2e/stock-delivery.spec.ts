@@ -1,5 +1,5 @@
 // Stocked delivery and tracking (plan F32, BH §14.4, §14.5, §14.9): a service with stock completes at once and answers with
-// its codes one per line; the tracking page lists them, each with a Copy button, plus "Copy all"; an order the stock could not
+// its codes one per line; the order page of the account lists them, each with a Copy button, plus "Copy all"; an order the stock could not
 // cover stays pending and the page promises no time; a staff reply with words stays one block.
 // Real browser → Next → the isolated demo backend (:3100). The service is the packs fixture of the global setup (packs of
 // 5, 10 and 25; e2e/global-setup.ts → e2e/.auth/fixtures.json): codes are taken only when the order is created and only when
@@ -69,8 +69,8 @@ test("a stocked order completes at once, its codes are listed with a Copy button
   // 4. Five units from stock: the order is completed when it is created.
   const stocked = await buyFromBalance(page, email, packs, 5);
 
-  // 5. Tracking page.
-  await page.goto(`/en/track/${stocked.trackingToken}`);
+  // 5. The order page of the account (decision 013).
+  await page.goto(`/en/account/orders/${stocked.trackingToken}`);
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 2, name: "Result", exact: true })).toBeVisible();
   await expect(main.getByText("Completed", { exact: true }).first()).toBeVisible();
@@ -102,7 +102,7 @@ test("a stocked order completes at once, its codes are listed with a Copy button
   // 6. Ten units: the stock cannot cover them, so the order stays pending (nothing was taken). The text promises no time.
   expect(await availableCodes(packs.id), "the packs service holds fewer than 10 codes, so a 10-unit order cannot be filled").toBeLessThan(10);
   const waiting = await buyFromBalance(page, email, packs, 10);
-  await page.goto(`/en/track/${waiting.trackingToken}`);
+  await page.goto(`/en/account/orders/${waiting.trackingToken}`);
   const pending = main.getByText(store.track.pendingText, { exact: true });
   await expect(pending).toBeVisible();
   expect(await pending.textContent()).not.toMatch(PROMISES_A_TIME);
@@ -116,7 +116,7 @@ test("a stocked order completes at once, its codes are listed with a Copy button
   // (the mobile project catches it: 130 characters are about 1000 px wide).
   const replyText = ["Done: restart the phone and insert a new SIM.", "Then wait one minute.", `https://example.com/${"x".repeat(110)}`].join("\n");
   await completeOrder(waiting.id, replyText);
-  await page.goto(`/en/track/${waiting.trackingToken}`);
+  await page.goto(`/en/account/orders/${waiting.trackingToken}`);
   await expect(main.getByText("Completed", { exact: true }).first()).toBeVisible();
   const reply = main.locator("pre");
   await expect(reply).toContainText("Done: restart the phone and insert a new SIM.");

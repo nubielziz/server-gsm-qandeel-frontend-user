@@ -115,6 +115,9 @@ describe("where an old address goes", () => {
     ["/merchant/register", "/become-a-merchant"],
     ["/account/tickets", "/account/support"],
     ["/account/tickets/new", "/account/support/new"],
+    // The public Track Order pages end in the account: the list, and an order by the token an emailed link carries.
+    ["/track", "/account/orders"],
+    ["/track/t_abc123", "/account/orders/t_abc123"],
     // Anything else under the old portal prefix ends at the overview.
     ["/merchant/x", "/account"],
     ["/merchant/x/y/z", "/account"],
@@ -145,6 +148,9 @@ describe("what the redirects leave alone", () => {
   it("lets a current address through, so only an old one is moved", async () => {
     const rules = (await redirects()).slice(1);
     const current = [
+      "/en/trackx",
+      "/en/tracking/t_abc123",
+      "/en/account/track/t_abc123",
       "/en",
       "/en/services",
       "/en/account",

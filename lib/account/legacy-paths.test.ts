@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LEGACY_PATHS, legacyAccountPath } from "./legacy-paths";
 
-/** Every page the old portal, the old ticket list and the retired extras had, written as the patterns of the table. */
+/** Every page the old portal, the old ticket list, the retired extras and the public Track Order pages had, written as the patterns of the table. */
 const OLD_PAGES = [
   "/merchant",
   "/merchant/services",
@@ -29,6 +29,8 @@ const OLD_PAGES = [
   "/account/services",
   "/account/tickets",
   "/account/tickets/new",
+  "/track",
+  "/track/:token",
 ];
 
 /** A concrete address for a pattern: a value for the parameter, nothing for the open tail. */
@@ -130,6 +132,9 @@ describe("legacyAccountPath: where each old page goes", () => {
     ["/merchant/register", "/become-a-merchant"],
     ["/account/tickets", "/account/support"],
     ["/account/tickets/new", "/account/support/new"],
+    // The public Track Order pages end in the account: the list, and an order by the token an emailed link carries.
+    ["/track", "/account/orders"],
+    ["/track/t_abc123", "/account/orders/t_abc123"],
   ];
 
   for (const [from, to] of cases) {
@@ -168,6 +173,12 @@ describe("legacyAccountPath: what travels with the address", () => {
   it("copies the id as it was written", () => {
     expect(legacyAccountPath("/merchant/orders/ab-12_c")).toBe("/account/orders/ab-12_c");
     expect(legacyAccountPath("/merchant/orders/a%20b")).toBe("/account/orders/a%20b");
+  });
+
+  it("carries a tracking token to the order page, with its query and one trailing slash dropped", () => {
+    expect(legacyAccountPath("/track/t_abc123?x=1")).toBe("/account/orders/t_abc123?x=1");
+    expect(legacyAccountPath("/en/track/t_abc123/")).toBe("/account/orders/t_abc123");
+    expect(legacyAccountPath("/en/track?from=email#top")).toBe("/account/orders?from=email#top");
   });
 });
 
@@ -251,6 +262,12 @@ describe("legacyAccountPath: an address that is not an old one", () => {
       expect(result!.startsWith("/account"), path).toBe(true);
       expect(result!.startsWith("//"), path).toBe(false);
       expect(result, path).not.toMatch(/\.\.|%2e|\\/i);
+    }
+  });
+
+  it("moves only the two Track Order pages: a dot segment, a deeper address and a look-alike are left alone", () => {
+    for (const path of ["/track/..", "/en/track/%2e%2e", "/track/t_abc/extra", "/tracking", "/en/tracks/t_abc", "/account/track/t_abc"]) {
+      expect(legacyAccountPath(path), path).toBeNull();
     }
   });
 

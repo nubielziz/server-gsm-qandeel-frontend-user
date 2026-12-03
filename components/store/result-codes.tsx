@@ -1,4 +1,4 @@
-// What a delivered order shows as its result on the tracking page. A stocked service answers with its codes one per line in
+// What a delivered order shows as its result on the order page of the account (components/store/tracked-order.tsx). A stocked service answers with its codes one per line in
 // `result.code` (BH §14.5); a staff reply is free text. Codes become a numbered list with a Copy button each and "Copy all";
 // anything else keeps the single block with one Copy button. A Server Component: only the copy buttons run in the browser.
 import { useId } from "react";

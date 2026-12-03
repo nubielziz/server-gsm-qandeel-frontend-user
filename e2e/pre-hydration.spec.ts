@@ -13,7 +13,7 @@ import { go, imeiBox } from "./helpers";
 /** The width from which the shop header shows the nav row (Tailwind `lg`); under it the menu button opens the drawer. */
 const DESKTOP_NAV = 1024;
 
-const TEXT = { openMenu: "Open menu", menu: "Menu", close: "Close", trackOrder: "Track an order", openSearch: "Open search", search: "Search services" } as const;
+const TEXT = { openMenu: "Open menu", menu: "Menu", close: "Close", helpCenter: "Help center", openSearch: "Open search", search: "Search services" } as const;
 
 const SERVICE = "/en/checkout?service=icloud-clean-lost-check";
 const IMEI = "490154203237518";
@@ -148,8 +148,8 @@ test.describe("after hydration", () => {
     await expect(drawer).toBeVisible();
     expect(await drawer.evaluate((element) => element.matches(":modal"))).toBe(true);
 
-    await drawer.getByRole("link", { name: TEXT.trackOrder, exact: true }).click();
-    await expect(page).toHaveURL(/\/en\/track$/);
+    await drawer.getByRole("link", { name: TEXT.helpCenter, exact: true }).click();
+    await expect(page).toHaveURL(/\/en\/help$/);
     await expect(drawer).toBeHidden();
     expect(errors).toEqual([]);
   });

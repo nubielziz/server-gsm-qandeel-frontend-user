@@ -1,6 +1,8 @@
 // The old portal and ticket addresses and where each one lives now. There is one account area at `/account`; the old
 // portal pages and the old ticket list answer a permanent redirect to it, and a stored link (an emailed link, a
-// notification, a bookmark) that still names an old address is rewritten with `legacyAccountPath`. The retired price list
+// notification, a bookmark) that still names an old address is rewritten with `legacyAccountPath`. The public Track Order
+// pages (`/track`, `/track/<token>`) are rows too (shop decision 013): the order lives in the account now, and a tracking link
+// already sent by email keeps its token on the way to the order page. The retired price list
 // (decision 003) ends at the shop's services; the old order form of one service (`/account/services/<id>`) is not a row
 // here: it needs the service's shop page, so its own page redirects (app/en/account/services/[id]/page.tsx).
 //
@@ -46,6 +48,9 @@ export const LEGACY_PATHS: readonly LegacyPath[] = [
   { from: "/account/services", to: "/services" },
   { from: "/account/tickets", to: "/account/support" },
   { from: "/account/tickets/new", to: "/account/support/new" },
+  // The retired public Track Order pages: the list of the account's orders, and one order by its tracking token.
+  { from: "/track", to: "/account/orders" },
+  { from: "/track/:token", to: "/account/orders/:token" },
   // Anything else under the old portal prefix opens the overview. Keep this row last.
   { from: "/merchant/:path*", to: "/account" },
 ];

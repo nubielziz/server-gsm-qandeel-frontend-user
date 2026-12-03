@@ -342,7 +342,7 @@ test.describe("payment return", () => {
     await expect(page.getByRole("link", { name: "Back to payment" })).toHaveAttribute("href", `/en/checkout/${token}`);
   });
 
-  test("a paid checkout shows the tracking link prominently; a 429 is waited out", async ({ page }) => {
+  test("a paid checkout shows the order page and its link; a 429 is waited out", async ({ page }) => {
     let calls = 0;
     await page.route("**/store/v1/checkout-sessions/e2e-return-token-0000", (route) => {
       calls += 1;
@@ -384,10 +384,10 @@ test.describe("payment return", () => {
     await page.goto("/en/checkout/return?token=e2e-return-token-0000");
     await expect(page.getByText("Many checks in a short time.")).toBeVisible();
     await expect(page.getByText("Payment received. Thank you!")).toBeVisible({ timeout: 25_000 });
-    await expect(page.getByRole("heading", { name: "Your tracking link" })).toBeVisible();
-    await expect(page.getByText(/\/en\/track\/t_4056k559090000000000$/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your order page" })).toBeVisible();
+    await expect(page.getByText(/\/en\/account\/orders\/t_4056k559090000000000$/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Save this link" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "View my order" })).toHaveAttribute("href", "/en/track/t_4056k559090000000000");
+    await expect(page.getByRole("link", { name: "View my order" })).toHaveAttribute("href", "/en/account/orders/t_4056k559090000000000");
     await expect(page.getByRole("link", { name: "Download receipt" })).toHaveAttribute("href", /\/store\/v1\/orders\/t_4056k559090000000000\/receipt$/);
   });
 

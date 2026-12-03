@@ -1,9 +1,12 @@
-// One order of a merchant rank (handoff §4.6): what was ordered, the result, verification, the events timeline and the
-// actions the API currently allows (cancel / verify) with the sentence that says until when a button is there or why it is not
-// (shop decision 010). While the order is open the page keeps itself fresh (OrderRefresher). Only a merchant rank has this page: a retail account's orders open on
-// their tracking page, so a retail account that comes here is sent to its list.
+// One order of the account, the same address for every rank (shop decision 013); the rank's family says what the `[id]` segment
+// holds and which page draws it:
+// - a merchant rank (family "client"): the order's id. What was ordered, the result, verification, the events timeline and the
+//   actions the API currently allows (cancel / verify) with the sentence that says until when a button is there or why it is not
+//   (handoff §4.6, shop decision 010). While the order is open the page keeps itself fresh (OrderRefresher).
+// - every other rank (family "store"): the row's tracking token. The details, the result and the tracking timeline in one page
+//   (./retail-order.tsx), where a retail row of the orders list leads (lib/account/order-href.ts).
 import { Suspense } from "react";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Download } from "lucide-react";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/container";
@@ -36,10 +39,12 @@ import { labelOf } from "@/lib/merchant/format";
 import { orderActionNotes } from "@/lib/merchant/order-actions";
 import { settle } from "@/lib/merchant/load";
 import { PageTransition } from "@/components/layout/page-transition";
+import { RetailOrder } from "./retail-order";
 
 export function generateMetadata(): Metadata {
   const t = merchant;
-  return { title: t.orders.title };
+  // The page of a retail rank holds a tracking token in its address: never indexed.
+  return { title: t.orders.title, robots: { index: false, follow: false } };
 }
 
 export default function OrderPage({ params }: { params: Promise<{ id: string }> }) {
@@ -67,10 +72,11 @@ async function Order({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const t = merchant;
   const c = common;
-  if (!/^[1-9]\d{0,15}$/.test(id)) notFound();
-  const here = sitePath(`/account/orders/${id}`);
+  const here = sitePath(`/account/orders/${encodeURIComponent(id)}`);
   const me = await requireAccount(here);
-  if (familyOf(me) !== "client") redirect(sitePath("/account/orders"));
+  // The rank decides, never "is this a merchant?": a retail rank's segment is its row's tracking token.
+  if (familyOf(me) === "store") return <RetailOrder token={id} />;
+  if (!/^[1-9]\d{0,15}$/.test(id)) notFound();
   const result = await settle(apiSessionGet<MerchantOrderDetail>(`${FAMILY_ROUTES.client.orders}/${id}`));
   if (!result.ok) return <PageError error={result.error} next={here} notFoundOn404 title={t.orders.title} />;
   const o = result.data;

@@ -23,7 +23,7 @@ export const support = {
     messageCount: "{count} of {max}",
     order: "Order link or tracking code",
     orderHint: "Paste the link of your order page or its tracking code. It attaches this ticket to your order.",
-    orderPlaceholder: "https://…/track/…",
+    orderPlaceholder: "https://…/account/orders/…",
     orderInvalid: "We could not find an order for this link. Check it or leave it empty.",
     submit: "Send ticket",
     rateLimited: "You have sent several tickets in the last hour. Please wait before sending another.",
@@ -48,7 +48,7 @@ export const support = {
   },
   side: {
     help: { title: "Help center", text: "Answers to the most common questions about orders, unlocks and payments.", action: "Open the help center" },
-    track: { title: "Track an order", text: "See where an order is without signing in. You only need its tracking link.", action: "Track an order" },
+    orders: { title: "My orders", text: "See where an order is, its result and its progress. Sign in to open your orders.", action: "Open my orders" },
     comeBack: {
       title: "Coming back later?",
       text: "Use the link in your ticket email to read replies and answer. Signed in? Your tickets are also under Support in your account.",

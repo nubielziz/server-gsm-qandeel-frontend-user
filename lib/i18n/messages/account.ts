@@ -42,7 +42,7 @@ export const account = {
     quick: {
       title: "Quick links",
       browse: "Browse services",
-      track: "Track an order",
+      orders: "My orders",
       help: "Help center",
       support: "Contact support",
     },

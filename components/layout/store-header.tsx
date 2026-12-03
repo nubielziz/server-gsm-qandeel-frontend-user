@@ -21,7 +21,7 @@
 // SearchEnhancer, which turns it into the search combobox on the first interaction (without JavaScript it stays a plain
 // GET form). The phone copy carries `autofocus`, so the row's popover focuses it inside
 // the tap (a phone then opens its keyboard).
-import { Headset, LayoutGrid, PackageSearch, LifeBuoy } from "lucide-react";
+import { ClipboardList, Headset, LayoutGrid, LifeBuoy } from "lucide-react";
 import { serviceTypeIcons } from "@/components/store/service-art";
 import type { ServiceType } from "@/lib/api/types";
 import { sitePath } from "@/lib/site-path";
@@ -121,8 +121,8 @@ export async function StoreHeader() {
           </span>
         </NavLink>
       ))}
-      <NavLink href={p("/track")} className={navLinkClasses}>
-        {t.nav.trackOrder}
+      <NavLink href={p("/account/orders")} className={navLinkClasses}>
+        {t.nav.myOrders}
       </NavLink>
       <NavLink href={p("/help")} className={navLinkClasses}>
         {t.nav.help}
@@ -152,9 +152,9 @@ export async function StoreHeader() {
           );
         })}
         <CategoryDrawerList categories={categories} label={t.nav.categories} summaryClassName={drawerLinkClasses} />
-        <NavLink href={p("/track")} className={drawerLinkClasses}>
-          <PackageSearch aria-hidden="true" />
-          {t.nav.trackOrder}
+        <NavLink href={p("/account/orders")} className={drawerLinkClasses}>
+          <ClipboardList aria-hidden="true" />
+          {t.nav.myOrders}
         </NavLink>
         <NavLink href={p("/help")} className={drawerLinkClasses}>
           <LifeBuoy aria-hidden="true" />

@@ -1,6 +1,7 @@
-// Public store: home, catalog filters, service page, order tracking.
+// Public store: home, catalog filters, service page, and the order page of the account (decision 013: no public tracking page).
 // Real browser → Next → the isolated demo backend (:3100).
 import { expect, test } from "./fixtures";
+import { freshAccount } from "./helpers";
 import { type APIRequestContext } from "@playwright/test";
 
 type ApiCategory = { id: number; slug: string; name: string; serviceCount: number };
@@ -231,34 +232,47 @@ test.describe("the free IMEI check (removed on 2026-11-23)", () => {
   });
 });
 
-test.describe("order tracking", () => {
-  test("shows the status, the result and the timeline of a seeded order", async ({ page }) => {
-    await page.goto("/en/track/t_4056k559090000000000");
-    await expect(page.getByRole("heading", { level: 2, name: "Samsung Info (KG / FRP / Region)" })).toBeVisible();
-    await expect(page.getByText("Completed", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText("Not on the GSMA blacklist")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Order progress" })).toBeVisible();
-    await expect(page.getByText("Order received")).toBeVisible();
-    await expect(page.getByText("Payment received")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Download receipt" })).toHaveAttribute("href", /\/store\/v1\/orders\/t_4056k559090000000000\/receipt$/);
-    await expect(page.getByRole("link", { name: "Contact support" })).toHaveAttribute("href", /\/en\/support\?order=t_4056k559090000000000$/);
+/** A seeded order of the demo data: its tracking token is the credential of its page. */
+const SEEDED_ORDER = "t_4056k559090000000000";
+
+test.describe("order page of the account", () => {
+  test("shows the status, the result and the timeline of a seeded order inside the account", async ({ page }) => {
+    await freshAccount(page, { signedIn: true });
+    await page.goto(`/en/account/orders/${SEEDED_ORDER}`);
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 2, name: "Samsung Info (KG / FRP / Region)" })).toBeVisible();
+    await expect(main.getByText("Completed", { exact: true }).first()).toBeVisible();
+    await expect(main.getByText("Not on the GSMA blacklist")).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Order progress" })).toBeVisible();
+    await expect(main.getByText("Order received")).toBeVisible();
+    await expect(main.getByText("Payment received")).toBeVisible();
+    await expect(main.getByRole("link", { name: "Download receipt" })).toHaveAttribute("href", /\/store\/v1\/orders\/t_4056k559090000000000\/receipt$/);
+    await expect(main.getByRole("link", { name: "Contact support" })).toHaveAttribute("href", /\/en\/support\?order=t_4056k559090000000000$/);
+    await expect(main.getByRole("link", { name: "My orders" })).toHaveAttribute("href", "/en/account/orders");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   });
 
-  test("the tracking form accepts a pasted link or a bare code", async ({ page }) => {
+  test("the old tracking addresses end in the account, with the token kept", async ({ page }) => {
+    await freshAccount(page, { signedIn: true });
+    await page.goto(`/en/track/${SEEDED_ORDER}`);
+    await expect(page).toHaveURL(new RegExp(`/en/account/orders/${SEEDED_ORDER}$`));
+    await expect(page.getByRole("main").getByRole("heading", { level: 2, name: "Samsung Info (KG / FRP / Region)" })).toBeVisible();
     await page.goto("/en/track");
-    await page.getByLabel("Tracking link or code").fill("not a token");
-    await page.getByRole("button", { name: "Track order" }).click();
-    await expect(page.getByText("Enter the tracking link or code")).toBeVisible();
-    await page.getByLabel("Tracking link or code").fill("http://localhost:5175/en/track/t_3622k612620000000000?x=1");
-    await page.getByRole("button", { name: "Track order" }).click();
-    await expect(page).toHaveURL(/\/en\/track\/t_3622k612620000000000$/);
-    await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/account\/orders$/);
   });
 
-  test("an unknown token gets a friendly page", async ({ page }) => {
-    await page.goto("/en/track/zzzzzzzzzzzzzzzzzzzz");
-    await expect(page.getByText("We could not find this order")).toBeVisible();
+  test("a visitor who is signed out and follows an emailed tracking link signs in first, then comes back to the order", async ({ page }) => {
+    await page.goto(`/en/track/${SEEDED_ORDER}`);
+    await expect(page).toHaveURL(/\/en\/sign-in\?/);
+    expect(new URL(page.url()).searchParams.get("next")).toBe(`/en/account/orders/${SEEDED_ORDER}`);
+  });
+
+  test("an unknown token gets a friendly page with the way back to the orders", async ({ page }) => {
+    await freshAccount(page, { signedIn: true });
+    await page.goto("/en/account/orders/zzzzzzzzzzzzzzzzzzzz");
+    const main = page.getByRole("main");
+    await expect(main.getByText("We could not find this order")).toBeVisible();
+    await expect(main.getByRole("link", { name: "Back to my orders" })).toHaveAttribute("href", "/en/account/orders");
   });
 });
 

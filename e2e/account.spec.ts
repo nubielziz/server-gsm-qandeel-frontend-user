@@ -37,7 +37,7 @@ async function clientMe(page: Page): Promise<Me> {
 test.describe("overview and orders (demo retail account, read only)", () => {
   test.beforeEach(async ({ page }) => signIn(page));
 
-  test("overview shows the rank, the profile with a link to edit it, recent orders with track links and quick links", async ({ page }) => {
+  test("overview shows the rank, the profile with a link to edit it, recent orders with links to their order pages and quick links", async ({ page }) => {
     await go(page, "/en/account");
     await expect(page.getByRole("heading", { level: 1, name: /Welcome back/ })).toBeVisible();
     // The rank is named beside the greeting.
@@ -55,7 +55,7 @@ test.describe("overview and orders (demo retail account, read only)", () => {
     await expect(page.getByText("To change your name, phone, country or email, contact support.")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Recent orders" })).toBeVisible();
     await expect(page.getByRole("cell", { name: /SF-\d+$/ }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Track order SF-\d+$/ }).first()).toHaveAttribute("href", /\/en\/track\/t_/);
+    await expect(page.getByRole("link", { name: /^Track order SF-\d+$/ }).first()).toHaveAttribute("href", /\/en\/account\/orders\/t_/);
     await expect(page.getByRole("link", { name: "Help center" })).toBeVisible();
     // The overview itself has no inputs: editing happens on the settings page.
     await expect(page.locator('input[name="name"], input[name="phone"], input[name="email"]')).toHaveCount(0);
@@ -64,16 +64,26 @@ test.describe("overview and orders (demo retail account, read only)", () => {
     await expect(page.getByText("Available balance", { exact: true })).toHaveCount(0);
   });
 
+  test("a retail row opens the order page inside the account, with its progress and the way back to the list", async ({ page }) => {
+    await go(page, "/en/account/orders");
+    await page.getByRole("link", { name: /^Track order SF-\d+$/ }).first().click();
+    await expect(page).toHaveURL(/\/en\/account\/orders\/t_[A-Za-z0-9_-]+$/);
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { name: "Order progress" })).toBeVisible();
+    await main.getByRole("link", { name: "My orders" }).click();
+    await expect(page).toHaveURL(/\/en\/account\/orders$/);
+  });
+
   test("orders: tabs filter by status through the URL and the amount column is honest about VAT and currency", async ({ page }) => {
     await go(page, "/en/account/orders");
     await expect(page.getByRole("heading", { level: 1, name: "My orders" })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Amount (USD, before VAT)" })).toBeVisible();
     const all = await page.getByRole("cell", { name: /SF-\d+$/ }).count();
     expect(all).toBeGreaterThan(0);
-    // Every row opens its tracking page (the token is the credential); none opens a page of the account area.
+    // Every row opens the order page of the account by its tracking token (the token is the credential), never by the order's id.
     const hrefs = await page.getByRole("link", { name: /^Track order SF-\d+$/ }).evaluateAll((links) => links.map((a) => a.getAttribute("href")));
     expect(hrefs.length).toBeGreaterThan(0);
-    for (const href of hrefs) expect(href).toMatch(/^\/en\/track\/t_/);
+    for (const href of hrefs) expect(href).toMatch(/^\/en\/account\/orders\/t_/);
 
     await page.getByRole("link", { name: "Completed", exact: true }).click();
     await expect(page).toHaveURL(/\/en\/account\/orders\?status=completed$/);
@@ -165,8 +175,9 @@ test.describe("overview and orders (demo merchant rank, read only)", () => {
     await expect(main.getByRole("heading", { level: 1, name: "Orders" })).toBeVisible();
     await expect(main.getByRole("button", { name: "Export CSV" })).toBeVisible();
     await expect(main.getByRole("link", { name: "New order" })).toHaveAttribute("href", "/en/services");
-    // No row opens a tracking page: the tracking pages are the shop's, for retail orders.
-    await expect(main.locator('a[href^="/en/track/"]')).toHaveCount(0);
+    // Every row opens the order by its id, never one by a tracking token (that is the address of a retail row).
+    const rowHrefs = await main.locator('a[href^="/en/account/orders/"]').evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+    for (const href of rowHrefs) expect(href).toMatch(/^\/en\/account\/orders\/\d+$/);
 
     const link = main.getByRole("link", { name: `Open order ${id}`, exact: true });
     await expect(link).toHaveAttribute("href", `/en/account/orders/${id}`);

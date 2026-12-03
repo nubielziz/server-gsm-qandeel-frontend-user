@@ -18,7 +18,7 @@ const rewriteOrigin = (process.env.GSM_API_REWRITE_ORIGIN || apiOrigin).replace(
 type PermanentRedirect = { source: string; destination: string; permanent: true };
 
 /**
- * The old portal and ticket addresses, two rows for each line of the table in `lib/account/legacy-paths.ts`: the address
+ * The old portal, ticket and Track Order addresses, two rows for each line of the table in `lib/account/legacy-paths.ts`: the address
  * with the language prefix and the bare address (an emailed link has none), both to the prefixed new address. The rows keep
  * the order of the table, which is part of it (a fixed last segment before its parameter row, the catch-all last).
  */
@@ -87,6 +87,9 @@ const nextConfig: NextConfig = {
   // retired verification, referrals and webhooks pages) answers a 308 to its new place, with and without /en, before any
   // sign-in check, so a bookmark, an emailed link and a stored notification link keep working. The rows are built from the
   // table of `lib/account/legacy-paths.ts` (the same table `legacyAccountPath` reads); proxy.ts knows no portal address.
+  // The public Track Order pages are rows of that table too (decision 013): `/track` ends at the orders list and
+  // `/track/<token>` at `/account/orders/<token>`, so the tracking links of mails already sent keep working; proxy.ts then
+  // sends a visitor who is signed out to sign-in with the order page as `next`.
   // The old Arabic row stays first: it sends an old address under it to /en, and a path that is also an old portal address
   // takes one more hop.
   async redirects() {

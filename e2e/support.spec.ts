@@ -111,7 +111,7 @@ test.describe("new ticket form", () => {
     await expect(page.locator('input[name="email"]')).toBeVisible();
     await expect(page.locator('select[name="category"] option')).toHaveCount(8);
     await expect(page.getByRole("link", { name: /Open the help center/ })).toHaveAttribute("href", "/en/help");
-    await expect(page.getByRole("link", { name: /Track an order/ }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Open my orders/ }).first()).toHaveAttribute("href", "/en/account/orders");
     await expect(page.getByText(/Your tickets are also under Support in your account/)).toBeVisible();
     // Attachments are not supported by the API: no file inputs or attach buttons.
     await expect(page.locator('input[type="file"]')).toHaveCount(0);
@@ -151,7 +151,7 @@ test.describe("new ticket form", () => {
       email,
       subject: "My unlock is taking long",
       message: "Hello,\nthe order has been pending for two days.",
-      order: `http://localhost:5175/en/track/${ORDER_TOKEN}`,
+      order: `http://localhost:5175/en/account/orders/${ORDER_TOKEN}`,
     });
     await page.getByRole("button", { name: "Send ticket" }).click();
     await expect(page).toHaveURL(/\/en\/support\/tickets\/[\w-]{16,}$/);
@@ -237,7 +237,7 @@ test.describe("new ticket form", () => {
       email: uniqueEmail("badorder"),
       subject: "Order question",
       message: "Please check this order.",
-      order: "http://localhost:5175/en/track/t_doesnotexist000000000",
+      order: "http://localhost:5175/en/account/orders/t_doesnotexist000000000",
     });
     await page.getByRole("button", { name: "Send ticket" }).click();
     await expect(page.locator('input[name="order"]')).toHaveAttribute("aria-invalid", "true");

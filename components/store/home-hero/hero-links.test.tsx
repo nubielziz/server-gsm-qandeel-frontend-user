@@ -9,17 +9,20 @@ import { TopCategories, TopCategoriesSkeleton } from "./top-categories";
 describe("ActionBar", () => {
   const html = renderToStaticMarkup(<ActionBar t={store.home.actions} />);
 
-  it("has the four shortcuts with their captions", () => {
-    for (const text of ["Add Funds", "Top up your wallet", "Place Order", "Pick a service", "My Orders", "Codes &amp; history", "Track Order", "Check order status"]) {
+  it("has the three shortcuts with their captions, and no Track Order cell", () => {
+    for (const text of ["Add Funds", "Top up your wallet", "Place Order", "Pick a service", "My Orders", "Codes &amp; history"]) {
       expect(html, text).toContain(text);
     }
+    expect(html.match(/<li/g)).toHaveLength(3);
+    expect(html).not.toContain("Track Order");
   });
 
-  it("leads to the wallet, the catalog, the orders and the tracking page", () => {
-    for (const href of ["/en/account/wallet/add-funds", "/en/services", "/en/account/orders", "/en/track"]) {
+  it("leads to the wallet, the catalog and the orders, and never to the retired tracking pages", () => {
+    for (const href of ["/en/account/wallet/add-funds", "/en/services", "/en/account/orders"]) {
       expect(html, href).toContain(`href="${href}"`);
     }
     expect(html).not.toContain("/merchant");
+    expect(html).not.toContain("/track");
   });
 });
 

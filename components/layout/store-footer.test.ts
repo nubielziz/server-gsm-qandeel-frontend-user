@@ -21,7 +21,16 @@ describe("footerColumns", () => {
 
   it("every other column keeps its links", () => {
     expect(links.map((link) => link.href)).toEqual(
-      expect.arrayContaining(["/en/services", "/en/track", "/en/help", "/en/support", "/en/pages/terms", "/en/pages/privacy"]),
+      expect.arrayContaining(["/en/services", "/en/account/orders", "/en/help", "/en/support", "/en/pages/terms", "/en/pages/privacy"]),
     );
+  });
+
+  it("the shop column leads to the account's orders, not to the retired Track Order pages (decision 013)", () => {
+    const shop = columns.find((column) => column.title === "Shop");
+    expect(shop?.links).toEqual([
+      { href: "/en/services", label: "All services" },
+      { href: "/en/account/orders", label: "My orders" },
+    ]);
+    for (const link of links) expect(link.href, link.label).not.toContain("/track");
   });
 });

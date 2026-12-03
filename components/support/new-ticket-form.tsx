@@ -33,10 +33,13 @@ const CATEGORIES = ["refund", "delay", "failed_unlock", "billing", "wrong_imei",
 const SUBJECT_MAX = 150;
 const MESSAGE_MAX = 4000;
 
-/** The tracking token from what a customer pastes: the whole `…/track/<token>` link, or the bare token. */
+/**
+ * The tracking token from what a customer pastes: the whole order page link (`…/account/orders/<token>`), an old tracking link
+ * (`…/track/<token>`, from a mail sent before decision 013), or the bare token.
+ */
 export function trackingTokenFrom(input: string): string {
   const text = input.trim();
-  const fromLink = /\/track\/([^/?#\s]+)/.exec(text);
+  const fromLink = /\/(?:account\/orders|track)\/([^/?#\s]+)/.exec(text);
   const raw = fromLink ? fromLink[1] : text;
   try {
     return decodeURIComponent(raw);

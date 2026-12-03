@@ -109,8 +109,17 @@ describe("RetailOverview", () => {
     expect(request.list.mock.calls[0][0]).toBe("/store/v1/me/orders");
     expect(request.list.mock.calls[0][1].query).toMatchObject({ _start: 0, _end: 5 });
     expect(request.get).not.toHaveBeenCalled();
-    expect(html).toContain('href="/en/track/t_abc123"');
+    expect(html).toContain('href="/en/account/orders/t_abc123"');
     expect(html).toContain("9 in total");
+  });
+
+  it("has no link to the retired tracking pages: the quick links lead to the shop, the orders and the help center", async () => {
+    request.list.mockResolvedValue({ data: [retailOrder(12, "t_abc123")], total: 9 });
+    const html = renderToStaticMarkup(await RetailOverview({ me: account("retail") }));
+    expect(html).not.toContain("/track");
+    expect(html).not.toContain("Track an order");
+    for (const href of ["/en/services", "/en/account/orders", "/en/help"]) expect(html, href).toContain(`href="${href}"`);
+    expect(html).toContain("My orders");
   });
 
   it("greets by name with the rank beside it, and shows the profile and the preferences", async () => {

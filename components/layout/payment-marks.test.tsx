@@ -6,26 +6,33 @@ import { common } from "@/lib/i18n/messages/common";
 import { ACCEPTED_PAYMENTS } from "@/lib/payments/accepted-methods";
 import { PaymentMarks } from "./payment-marks";
 
-const FOLDER = path.join(__dirname, "../../public/images/payment-marks");
-const methods = ACCEPTED_PAYMENTS.flatMap((group) => group.methods);
-const text = { title: common.footer.payments, groups: common.footer.paymentGroups };
+const IMAGES = path.join(__dirname, "../../public/images");
+const text = { title: common.footer.payments };
 
 describe("PaymentMarks", () => {
-  it("names every method of the owner's list, in its three groups", () => {
+  it("names the five methods of the owner's list, in order, in one flat row", () => {
+    expect(ACCEPTED_PAYMENTS.map((method) => method.name)).toEqual(["Visa", "Mastercard", "Vodafone Cash", "Binance", "InstaPay"]);
     const html = renderToStaticMarkup(<PaymentMarks t={text} />);
-    expect(methods).toHaveLength(23);
-    for (const method of methods) expect(html).toContain(">" + method.name + "</li>");
+    const names = [...html.matchAll(/<\/span>([^<]+)<\/li>/g)].map((match) => match[1]);
+    expect(names).toEqual(["Visa", "Mastercard", "Vodafone Cash", "Binance", "InstaPay"]);
     expect(html).toContain("Payment methods");
-    for (const title of Object.values(common.footer.paymentGroups)) expect(html).toContain(title);
+    expect(html.match(/<ul/g)).toHaveLength(1);
+    expect(html).not.toContain("<h3");
   });
 
-  it("every logo it names is a file, and the folder holds no file the list does not use", () => {
-    const used = new Set(methods.flatMap((method) => (method.logo ? [method.logo] : [])));
-    for (const file of used) expect(existsSync(path.join(FOLDER, file)), file).toBe(true);
-    expect(readdirSync(FOLDER).sort()).toEqual([...used].sort());
+  it("every logo it names is a file, and the marks folder holds no file the list does not use", () => {
+    for (const method of ACCEPTED_PAYMENTS) expect(existsSync(path.join(IMAGES, method.logo)), method.logo).toBe(true);
+    const used = ACCEPTED_PAYMENTS.flatMap((method) => (method.logo.startsWith("payment-marks/") ? [method.logo.slice("payment-marks/".length)] : []));
+    expect(readdirSync(path.join(IMAGES, "payment-marks")).sort()).toEqual(used.sort());
   });
 
-  it("a method without a logo file has an icon, so no tile is empty", () => {
-    for (const method of methods) expect(Boolean(method.logo) || Boolean(method.icon), method.name).toBe(true);
+  it("draws each logo as decoration, from the file the list names", () => {
+    const html = renderToStaticMarkup(<PaymentMarks t={text} />);
+    expect(html.match(/<img/g)).toHaveLength(ACCEPTED_PAYMENTS.length);
+    // The image component writes the file as a path, or inside its `url=` parameter when it goes through the optimizer.
+    for (const method of ACCEPTED_PAYMENTS) {
+      expect(html.includes(method.logo) || html.includes(encodeURIComponent(method.logo)), method.name).toBe(true);
+    }
+    expect(html).not.toMatch(/<img[^>]*alt="[^"]+"/);
   });
 });

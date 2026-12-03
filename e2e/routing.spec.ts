@@ -118,6 +118,9 @@ const OLD_ADDRESSES: [string, string][] = [
   ["/merchant/register", "/become-a-merchant"],
   ["/account/tickets", "/account/support"],
   ["/account/tickets/new", "/account/support/new"],
+  // The public Track Order pages end in the account (decision 013): an emailed tracking link keeps its token.
+  ["/track", "/account/orders"],
+  ["/track/t_abc123", "/account/orders/t_abc123"],
   // Anything else under the old portal prefix ends at the overview.
   ["/merchant/x", "/account"],
   ["/merchant/orders/42/refund", "/account"],
@@ -240,7 +243,7 @@ test.describe("English only in the markup and the sitemap", () => {
     const first = await request.get("/store/v1/services?_start=0&_end=1");
     expect(first.status(), await first.text()).toBe(200);
     const [service] = (await first.json()) as { slug: string }[];
-    const paths = ["/en", "/en/services", "/en/help", "/en/track", "/en/sign-in"];
+    const paths = ["/en", "/en/services", "/en/help", "/en/support", "/en/sign-in"];
     if (service) paths.push(`/en/services/${encodeURIComponent(service.slug)}`);
     for (const path of paths) {
       const res = await request.get(path);

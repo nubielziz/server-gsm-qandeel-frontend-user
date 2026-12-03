@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Money } from "@/components/ui/money";
 import { Skeleton } from "@/components/ui/skeleton";
 import { firstParam, type SearchParams } from "@/components/store/search-params";
+import { retailOrderHref } from "@/lib/account/order-href";
 import { isApiError } from "@/lib/api/errors";
 import { BusyState } from "@/components/ui/busy-state";
 import { getStoreConfig } from "@/lib/api/public";
@@ -82,7 +83,7 @@ async function Resume({ searchParams }: { searchParams: Promise<SearchParams> })
         title={t.resume.paidTitle}
         action={
           session.trackingToken ? (
-            <ButtonLink href={p(`/track/${encodeURIComponent(session.trackingToken)}`)} size="sm">
+            <ButtonLink href={retailOrderHref(session.trackingToken)} size="sm">
               {t.resume.paidAction}
             </ButtonLink>
           ) : undefined

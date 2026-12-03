@@ -5,7 +5,7 @@
 // - gateway: POST …/consents (when something is new) → POST …/pay with one Idempotency-Key per attempt → send the browser
 //   to the gateway's `paymentUrl`; the gateway sends it back to `/en/checkout/return?token=<token>`;
 // - store balance (plan F30): POST …/consents → POST …/balance-payment with NO body, NO Content-Type and its own
-//   Idempotency-Key (never one a `/pay` call used) → 201 means the order exists at once (no webhook): go to tracking.
+//   Idempotency-Key (never one a `/pay` call used) → 201 means the order exists at once (no webhook): go to its order page.
 //   A 401 or a 403 never signs anyone out here; the page says what to do instead.
 // An account of a merchant rank is never offered the balance (the page tells the view it has none). The shop checkout is for
 // retail buyers, so the page also hands it `priceList`: the notice that leads to its own price comes before the consents and
@@ -23,6 +23,7 @@ import { DescriptionItem, DescriptionList } from "@/components/ui/description-li
 import { Money } from "@/components/ui/money";
 import { PaymentMethodLogo } from "@/components/ui/payment-method-logo";
 import { RadioCard, RadioGroup } from "@/components/ui/radio-card";
+import { retailOrderHref } from "@/lib/account/order-href";
 import { api } from "@/lib/api/browser";
 import { isApiError } from "@/lib/api/errors";
 import { createIdempotencyKeys } from "@/lib/api/idempotency";
@@ -114,7 +115,7 @@ export function SessionView({
   const [balanceKeys] = useState(() => createIdempotencyKeys());
   const consentsSent = useRef<string>("");
   const refreshed = useRef(false);
-  // False once the page is gone (the tracking page opened): a wait for IDEMPOTENCY_IN_PROGRESS then ends without a send.
+  // False once the page is gone (the order page opened): a wait for IDEMPOTENCY_IN_PROGRESS then ends without a send.
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -166,7 +167,7 @@ export function SessionView({
         title={labels.paidTitle}
         action={
           session.trackingToken ? (
-            <ButtonLink href={p(`/track/${encodeURIComponent(session.trackingToken)}`)} size="sm">
+            <ButtonLink href={retailOrderHref(session.trackingToken)} size="sm">
               {labels.paidAction}
             </ButtonLink>
           ) : (
@@ -282,7 +283,7 @@ export function SessionView({
   /**
    * `POST …/balance-payment`: no body, no Content-Type, the CSRF token of the signed-in account and the key of
    * this checkout. A double click and a retry send the same key (one payment); a success forgets it. The order exists
-   * when the answer is 201, so the browser goes to tracking.
+   * when the answer is 201, so the browser goes to the order page.
    * - `409 IDEMPOTENCY_KEY_REUSED`: the key is forgotten and the request is sent once more with a new one.
    * - `409 IDEMPOTENCY_IN_PROGRESS`: the first send still runs; wait `Retry-After` and send the same request again, at
    *   most `BALANCE_MAX_TRIES` sends in all. Then the error is shown and the next press sends the same key again.
@@ -298,7 +299,7 @@ export function SessionView({
         const tracking = result?.order?.trackingToken;
         // Paid but unreadable answer: the session now says paid, so reading it again shows where to go.
         if (!tracking) router.refresh();
-        else router.replace(p(`/track/${encodeURIComponent(tracking)}`));
+        else router.replace(retailOrderHref(tracking));
         return;
       } catch (failure) {
         if (isApiError(failure) && failure.code === "IDEMPOTENCY_KEY_REUSED") {

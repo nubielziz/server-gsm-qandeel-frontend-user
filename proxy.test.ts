@@ -39,6 +39,11 @@ describe("the account area asks for an account cookie", () => {
     expect(to.searchParams.get("next")).toBe("/en/account/orders?status=open&page=2");
   });
 
+  it("sends a visitor with no cookie who opens an order page by its token to sign-in, which comes back to that page", () => {
+    // The place a retired /track/<token> link ends at (next.config.ts), so an emailed tracking link survives the sign-in.
+    expect(redirectedTo(proxy(request("/en/account/orders/t_abc123")))).toBe("/en/sign-in?next=%2Fen%2Faccount%2Forders%2Ft_abc123");
+  });
+
   it("guards the overview and every page under it", () => {
     for (const path of [
       "/en/account",
@@ -76,7 +81,7 @@ describe("the account area asks for an account cookie", () => {
       "/en/sign-in",
       "/en/set-password?token=t",
       "/en/become-a-merchant",
-      "/en/track/t_abc",
+      "/en/help",
       "/en/accounting",
     ]) {
       expect(passes(proxy(request(path))), path).toBe(true);

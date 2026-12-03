@@ -1,4 +1,4 @@
-// LogoStrip: the thin row above the shop header that shows only logos (the tools the shop rents, then the phone brands:
+// LogoStrip: the thin row above the shop header that shows only logos (the tools the shop rents, then the telecom carriers:
 // lib/store/logo-strip.ts). It glides to the side without end: the list is drawn twice and the pair moves by half its width
 // (`.logo-strip-*`, globals.css). No script: it holds while the pointer is over it; there is no
 // pause button (owner, 2026-12-01). With reduced motion it stands still and scrolls by hand, without the second copy.

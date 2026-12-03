@@ -17,7 +17,7 @@ export const common = {
     label: "Main navigation",
     home: "Home",
     allServices: "All services",
-    trackOrder: "Track an order",
+    myOrders: "My orders",
     help: "Help center",
     support: "Support",
     menu: "Menu",
@@ -34,7 +34,7 @@ export const common = {
     },
   },
   /** The row of logos above the header. */
-  logoStrip: "Tools and phone brands we work with",
+  logoStrip: "Tools and carriers we work with",
   header: {
     skipToContent: "Skip to content",
     searchLabel: "Search services",
@@ -66,11 +66,6 @@ export const common = {
     becomeMerchant: "Become a merchant",
     rights: "© {year} IMEI-HUB. All rights reserved.",
     payments: "Payment methods",
-    paymentGroups: {
-      cards: "Cards and bank transfers",
-      exchanges: "Exchange pay",
-      crypto: "Crypto and Web3 wallets",
-    },
   },
   checkoutHeader: {
     backToStore: "Back to store",

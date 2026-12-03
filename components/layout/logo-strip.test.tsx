@@ -1,10 +1,10 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { common } from "@/lib/i18n/messages/common";
 import { logoSize } from "@/lib/site-images";
-import { STRIP_LOGOS, STRIP_PHONES, STRIP_TOOLS } from "@/lib/store/logo-strip";
+import { STRIP_CARRIERS, STRIP_LOGOS, STRIP_TOOLS } from "@/lib/store/logo-strip";
 import { LogoStrip } from "./logo-strip";
 
 const html = renderToStaticMarkup(<LogoStrip label={common.logoStrip} />);
@@ -19,9 +19,40 @@ describe("LogoStrip", () => {
     expect(new Set(STRIP_LOGOS.map((logo) => logo.name)).size).toBe(STRIP_LOGOS.length);
   });
 
-  it("shows the tools first, then the phone brands", () => {
-    const alts = [...html.matchAll(/alt="([^"]+)"/g)].map((match) => match[1]);
-    expect(alts).toEqual([...STRIP_TOOLS, ...STRIP_PHONES].map((logo) => logo.name));
+  it("shows the tools first, then the telecom carriers, and no phone brand", () => {
+    // The markup escapes an ampersand in the alt text (AT&T).
+    const alts = [...html.matchAll(/alt="([^"]+)"/g)].map((match) => match[1].replace(/&amp;/g, "&"));
+    expect(alts).toEqual([...STRIP_TOOLS, ...STRIP_CARRIERS].map((logo) => logo.name));
+    expect(STRIP_LOGOS).toEqual([...STRIP_TOOLS, ...STRIP_CARRIERS]);
+    for (const phone of ["Apple", "Samsung", "Xiaomi", "Huawei"]) expect(alts).not.toContain(phone);
+  });
+
+  it("the carriers are the files of the carriers folder under their proper names", () => {
+    expect(STRIP_CARRIERS.map((logo) => logo.name)).toEqual([
+      "AT&T",
+      "Verizon",
+      "Vodafone",
+      "Orange",
+      "O2",
+      "STC",
+      "du",
+      "Umniah",
+      "WE",
+      "Jawwal",
+      "Korek",
+      "Omantel",
+      "Turkcell",
+      "Telekom",
+      "Telefónica",
+      "Movistar",
+      "Airtel",
+      "Jio",
+      "Rakuten",
+      "Virgin Media",
+    ]);
+    // carriers/t-mobile.png is the same picture as carriers/telekom.png, so the strip names Telekom only.
+    const folder = readdirSync(path.join(__dirname, "../../public/images/carriers")).map((file) => "carriers/" + file);
+    expect(STRIP_CARRIERS.map((logo) => logo.file).sort()).toEqual(folder.filter((file) => file !== "carriers/t-mobile.png").sort());
   });
 
   it("the copy that closes the loop is hidden from assistive technology, and nothing is a link", () => {

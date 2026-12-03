@@ -4,7 +4,8 @@
 // Plan A14 / F02: the first URL segment of the site is never `client` or `store`, and no folder directly under
 // `app/en` (route groups, parallel slots and intercepting prefixes looked through) is named `client` or `store`.
 // There is one account area (`/en/account`): every old portal address is redirected by next.config.ts before any page is
-// looked up, so no folder under `app/en` may add the segment `merchant` (a page there could never be served).
+// looked up, so no folder under `app/en` may add the segment `merchant` (a page there could never be served). The same holds
+// for `track`: the public Track Order pages became rows of that redirect table (decision 013).
 import { readdirSync } from "node:fs";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -87,6 +88,12 @@ describe("the site defines no page under the API's prefixes", () => {
 describe("the site has one account area", () => {
   it("has no folder under app/en that adds the segment merchant", () => {
     expect(foldersAdding(folderPaths(APP_DIR), "merchant")).toEqual([]);
+  });
+});
+
+describe("the public Track Order pages are gone (decision 013)", () => {
+  it("has no folder under app/en that adds the segment track: next.config.ts redirects /track and /track/<token> to the account", () => {
+    expect(foldersAdding(folderPaths(APP_DIR), "track")).toEqual([]);
   });
 });
 

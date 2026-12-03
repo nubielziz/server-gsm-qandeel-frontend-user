@@ -181,7 +181,7 @@ async function expectInsideViewport(page: Page, locator: Locator) {
 }
 
 test.describe("pay from the store balance", () => {
-  test("a signed-in customer opens a checkout, sees the balance first and one click lands on tracking", async ({ page }) => {
+  test("a signed-in customer opens a checkout, sees the balance first and one click lands on the order page", async ({ page }) => {
     await stubTurnstile(page);
     await customerWith(page, "20.0000");
 
@@ -228,7 +228,7 @@ test.describe("pay from the store balance", () => {
     expect(response.status()).toBe(201);
     const result = (await response.json()) as PaidBody;
     expect(result.payment.amountUsd).toBe(gross);
-    await expect(page).toHaveURL(new RegExp(`/en/track/${result.order.trackingToken}$`));
+    await expect(page).toHaveURL(new RegExp(`/en/account/orders/${result.order.trackingToken}$`));
     await expect(page.getByRole("heading", { name: SERVICE_NAME })).toBeVisible();
 
     // The wallet reads $20 minus the USD gross, on the page and in the API; the statement names the order once.
@@ -251,7 +251,7 @@ test.describe("pay from the store balance", () => {
     await openReview(page, session.token);
     await acceptConsents(page);
     await payButton(page).dblclick();
-    await expect(page).toHaveURL(/\/en\/track\/[A-Za-z0-9_-]+$/);
+    await expect(page).toHaveURL(/\/en\/account\/orders\/[A-Za-z0-9_-]+$/);
 
     // However many requests the clicks made, they carry one key, so the API makes one payment.
     expect(posts.requests.length).toBeGreaterThanOrEqual(1);
@@ -406,7 +406,7 @@ test.describe("pay from the store balance", () => {
     await openReview(page, session.token);
     await acceptConsents(page);
     await payButton(page).click();
-    await expect(page).toHaveURL(/\/en\/track\/[A-Za-z0-9_-]+$/, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/en\/account\/orders\/[A-Za-z0-9_-]+$/, { timeout: 30_000 });
 
     const keys = posts.keys();
     expect(keys).toHaveLength(3);

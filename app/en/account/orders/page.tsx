@@ -1,6 +1,6 @@
 // Orders, for every account: the same address for every rank, a different list for each kind. A merchant rank gets its filtered
 // table with the CSV export (rows open the order's page); every other rank (an unknown kind included: the choice fails closed)
-// gets its own orders (rows open the tracking page). The session and the list are read at request time, so the content streams
+// gets its own orders (rows open the order page of their token, decision 013). The session and the list are read at request time, so the content streams
 // behind <Suspense> with a same-height skeleton. The status, filters and page live in the URL.
 import type { Metadata } from "next";
 import { Suspense } from "react";

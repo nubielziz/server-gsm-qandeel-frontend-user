@@ -12,7 +12,7 @@ import { NavLink } from "./nav-link";
 
 const TYPES = ["imei", "server", "file", "remote"] as const;
 
-/** The header's catalog links and "Track an order", as the nav row renders them. */
+/** The header's catalog links and "My orders", as the nav row renders them. */
 function links() {
   return (
     <nav>
@@ -24,7 +24,7 @@ function links() {
           {type}
         </NavLink>
       ))}
-      <NavLink href="/en/track">Track</NavLink>
+      <NavLink href="/en/account/orders">My orders</NavLink>
     </nav>
   );
 }
@@ -49,7 +49,7 @@ describe("NavLink with a rule on a query parameter", () => {
     expect(marked("/en/services", "type=remote")).toEqual(["remote"]);
     expect(marked("/en/services", "type=imei&type=server")).toEqual(["All"]);
     expect(marked("/en/services/some-service", "type=imei")).toEqual(["All"]);
-    expect(marked("/en/track", "type=imei")).toEqual(["Track"]);
+    expect(marked("/en/account/orders", "type=imei")).toEqual(["My orders"]);
     expect(marked("/en", "")).toEqual([]);
   });
 

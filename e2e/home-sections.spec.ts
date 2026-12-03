@@ -24,7 +24,7 @@ const TEXT = {
   removedFromRow: ["All services", "All categories"],
   openMenu: "Open menu",
   menu: "Menu",
-  navRow: ["IMEI services", "Server services", "File services", "Remote services", "Track an order", "Help center", "Support"],
+  navRow: ["IMEI services", "Server services", "File services", "Remote services", "My orders", "Help center", "Support"],
 } as const;
 
 /** A row of the home sections holds this many cards at most. */

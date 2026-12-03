@@ -47,16 +47,18 @@ const merchantOrder = (over: Partial<MerchantOrder> = {}): MerchantOrder => ({
 });
 
 describe("OrdersTable (retail rows)", () => {
-  it("opens the tracking page of the row's token and nothing else", () => {
+  it("opens the order page of the account with the row's token, never by the order's id", () => {
     const html = renderToStaticMarkup(<OrdersTable orders={[retailOrder()]} />);
-    expect(html).toContain('href="/en/track/t_abc123"');
+    expect(html).toContain('href="/en/account/orders/t_abc123"');
     expect(html).toContain('aria-label="Track order SF-12"');
-    expect(html).not.toContain("/account/orders/");
+    expect(html).not.toContain("/account/orders/12");
+    expect(html).not.toContain("/en/track/");
   });
 
-  it("says so when a row has no tracking page, and links nowhere", () => {
+  it("says so when a row has no token, and links nowhere", () => {
     const html = renderToStaticMarkup(<OrdersTable orders={[retailOrder({ trackingToken: null })]} />);
     expect(html).toContain("Not available");
+    expect(html).not.toContain("/account/orders/");
     expect(html).not.toContain("/en/track/");
   });
 

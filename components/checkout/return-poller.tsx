@@ -2,7 +2,7 @@
 // The page the payment gateway sends the buyer back to (`/en/checkout/return?token=<checkout token>`): one URL for
 // success AND cancel (handoff §8.3 trap 8). It polls the checkout until it is paid and has a tracking token, every
 // 3 seconds (the token routes allow 30 requests a minute per IP), honours Retry-After on 429 and stops after two minutes.
-// A paid checkout shows the tracking link prominently: no email carries it, so it must be saved here.
+// A paid checkout shows the order's page (`/en/account/orders/<token>`, shop decision 013) with a button to copy its link.
 import { useEffect, useState } from "react";
 import { CircleCheck, Download, PackageSearch, SearchX } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
@@ -11,6 +11,7 @@ import { Card, CardBody } from "@/components/ui/card";
 import { CopyButton } from "@/components/ui/copy-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
+import { retailOrderHref } from "@/lib/account/order-href";
 import { api } from "@/lib/api/browser";
 import { isAbortError, isApiError } from "@/lib/api/errors";
 import type { CheckoutSession } from "@/lib/api/types";
@@ -117,7 +118,7 @@ export function ReturnPoller({ token, labels }: ReturnPollerProps) {
   }
 
   if (phase === "paid" && session?.trackingToken) {
-    const trackPath = p(`/track/${encodeURIComponent(session.trackingToken)}`);
+    const trackPath = retailOrderHref(session.trackingToken);
     const trackUrl = `${window.location.origin}${trackPath}`;
     return (
       <div className="grid gap-6">

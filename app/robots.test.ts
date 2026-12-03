@@ -12,9 +12,13 @@ const rule = () => {
 describe("robots.txt", () => {
   it("keeps the account area, the checkout and the sign-in pages out of search", () => {
     const { disallow } = rule();
-    for (const path of ["/*/account", "/*/checkout", "/*/track/", "/*/sign-in", "/*/sign-up", "/client/", "/store/"]) {
+    for (const path of ["/*/account", "/*/checkout", "/*/sign-in", "/*/sign-up", "/client/", "/store/"]) {
       expect(disallow, path).toContain(path);
     }
+  });
+
+  it("does not disallow /track: the old order pages only answer a redirect to the account", () => {
+    expect(rule().disallow.filter((path) => path.includes("track"))).toEqual([]);
   });
 
   it("does not name /merchant: nothing is served there but a redirect to the account area", () => {

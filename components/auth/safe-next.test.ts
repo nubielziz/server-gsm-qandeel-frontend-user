@@ -64,6 +64,12 @@ describe("targetAfterSignIn: one target rule for every account", () => {
     expect(targetAfterSignIn("/en/merchant/somewhere/else")).toBe("/en/account");
   });
 
+  it("writes an old Track Order address as the order page of the account, with its token and query (decision 013)", () => {
+    expect(targetAfterSignIn("/en/track/t_abc123")).toBe("/en/account/orders/t_abc123");
+    expect(targetAfterSignIn("/en/track/t_abc123?x=1")).toBe("/en/account/orders/t_abc123?x=1");
+    expect(targetAfterSignIn("/en/track")).toBe("/en/account/orders");
+  });
+
   it("keeps any other same-site path as it is", () => {
     expect(targetAfterSignIn("/en/checkout?service=x")).toBe("/en/checkout?service=x");
     expect(targetAfterSignIn("/en/services/foo")).toBe("/en/services/foo");

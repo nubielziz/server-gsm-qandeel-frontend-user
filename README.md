@@ -1,7 +1,7 @@
 # IMEI-HUB — public website
 
-One site for the shop (catalog, checkout, order tracking, support) and for **one account area**, `/en/account`: an account has a rank,
-retail or merchant (decision 002). Every account has orders, a wallet, notifications, support and settings; a merchant rank adds a price
+One site for the shop (catalog, checkout, support) and for **one account area**, `/en/account`: an account has a rank,
+retail or merchant (decision 002). Every account has orders (one order page with the details, the result and the tracking, decision 013), a wallet, notifications, support and settings; a merchant rank adds a price
 list, orders from the wallet, invoices and API keys. English only (decision 039).
 Next.js 16.4 (App Router, Cache Components), React 19, Tailwind CSS 4. The API is the GSM backend in `../backend`.
 

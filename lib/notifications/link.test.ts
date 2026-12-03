@@ -101,8 +101,13 @@ describe("notificationHref: one account area for every rank", () => {
     expect(notificationHref("/merchant/nowhere/at/all")).toBe("/en/account");
   });
 
+  it("writes an old Track Order address as the order page of the account (decision 013)", () => {
+    expect(notificationHref("/track/abc_DEF-123")).toBe("/en/account/orders/abc_DEF-123");
+    expect(notificationHref("/en/track/abc_DEF-123?x=1")).toBe("/en/account/orders/abc_DEF-123?x=1");
+    expect(notificationHref("/track")).toBe("/en/account/orders");
+  });
+
   it("accepts any safe site path whatever the rank, and leaves look-alikes of the old prefix alone", () => {
-    expect(notificationHref("/track/abc_DEF-123")).toBe("/en/track/abc_DEF-123");
     expect(notificationHref("/services/unlock")).toBe("/en/services/unlock");
     expect(notificationHref("/account/orders/7")).toBe("/en/account/orders/7");
     expect(notificationHref("/merchantx")).toBe("/en/merchantx");

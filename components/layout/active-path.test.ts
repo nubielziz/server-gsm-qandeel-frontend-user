@@ -31,7 +31,7 @@ describe("isActivePath", () => {
 
 describe("isActiveLink without a rule", () => {
   it("is isActivePath, whatever the query says", () => {
-    expect(isActiveLink("/en/track", query("type=imei"), "/en/track")).toBe(true);
+    expect(isActiveLink("/en/account/orders", query("type=imei"), "/en/account/orders")).toBe(true);
     expect(isActiveLink("/en/help/article", query(""), "/en/help")).toBe(true);
     expect(isActiveLink("/en/help/article", query(""), "/en/help", "exact")).toBe(false);
     expect(isActiveLink("/en/support", null, "/en/help")).toBe(false);
@@ -76,7 +76,7 @@ describe("the catalog links: exactly one is current", () => {
   });
 
   it("another page: none of them (the query of another page is not the catalog's)", () => {
-    for (const pathname of ["/en", "/en/track", "/en/help/how-it-works", "/en/servicesx", "/en/account/services"]) {
+    for (const pathname of ["/en", "/en/account/orders", "/en/help/how-it-works", "/en/servicesx", "/en/account/services"]) {
       expect(current(pathname, ""), pathname).toEqual([]);
       expect(current(pathname, "type=imei"), pathname).toEqual([]);
     }

@@ -2,7 +2,7 @@
 // the preferences, the five latest orders and quick links. The orders are read here, at request time; the page streams this
 // component behind <Suspense> with a same-size skeleton. Server component.
 import Link from "next/link";
-import { ChevronRight, ClipboardList, CircleHelp, PackageSearch, Store } from "lucide-react";
+import { ChevronRight, ClipboardList, CircleHelp, Store } from "lucide-react";
 import { FAMILY_ROUTES } from "@/lib/account/routes";
 import { apiSessionList } from "@/lib/api/server";
 import { listQuery } from "@/lib/api/query";
@@ -34,7 +34,7 @@ export async function RetailOverview({ me }: { me: AccountMe }) {
   const p = (path: string) => sitePath(path);
   const quick = [
     { href: p("/services"), label: o.quick.browse, icon: <Store aria-hidden="true" /> },
-    { href: p("/track"), label: o.quick.track, icon: <PackageSearch aria-hidden="true" /> },
+    { href: p("/account/orders"), label: o.quick.orders, icon: <ClipboardList aria-hidden="true" /> },
     { href: p("/help"), label: o.quick.help, icon: <CircleHelp aria-hidden="true" /> },
   ];
 

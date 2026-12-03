@@ -5,7 +5,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronRight, CircleHelp, Mail, PackageSearch } from "lucide-react";
+import { ChevronRight, CircleHelp, ClipboardList, Mail } from "lucide-react";
 import { getAccount } from "@/lib/api/session";
 import { sitePath } from "@/lib/site-path";
 import { support } from "@/lib/i18n/messages/support";
@@ -55,7 +55,7 @@ export default function SupportPage({ searchParams }: PageProps<"/en/support">) 
   const t = support;
   const side = [
     { href: sitePath("/help"), icon: <CircleHelp aria-hidden="true" />, ...t.side.help },
-    { href: sitePath("/track"), icon: <PackageSearch aria-hidden="true" />, ...t.side.track },
+    { href: sitePath("/account/orders"), icon: <ClipboardList aria-hidden="true" />, ...t.side.orders },
   ];
 
   return (

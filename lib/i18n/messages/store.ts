@@ -8,7 +8,7 @@ export const store = {
     hero: {
       eyebrow: "GSM digital services",
       headline: "Premium IMEI checks and carrier unlocks",
-      subline: "Choose a service, pay securely and follow your order with a tracking link.",
+      subline: "Choose a service, pay securely and follow your order in your account.",
       pointPay: "Secure online payment",
       pointTrack: "Track every order",
       pointNoAccount: "No account needed",
@@ -38,7 +38,6 @@ export const store = {
       addFunds: { title: "Add Funds", text: "Top up your wallet" },
       placeOrder: { title: "Place Order", text: "Pick a service" },
       myOrders: { title: "My Orders", text: "Codes & history" },
-      trackOrder: { title: "Track Order", text: "Check order status" },
     },
     quickLinks: {
       title: "Quick Links",
@@ -76,7 +75,7 @@ export const store = {
       step2Title: "Pay securely",
       step2Text: "Enter your device details and pay. The price and tax are locked for 30 minutes.",
       step3Title: "Track your order",
-      step3Text: "Follow your order from payment to delivery with your tracking link.",
+      step3Text: "Follow your order from payment to delivery on its page in My orders.",
     },
     bestSellers: {
       title: "Best sellers",
@@ -219,7 +218,7 @@ export const store = {
     noDetailsTitle: "More details soon",
     noDetailsText: "This service has no extra description yet. You will enter the details it needs at checkout.",
     aboutOrder: "Your order",
-    afterPay: "Pay securely, then follow the order with your tracking link.",
+    afterPay: "Pay securely, then follow the order on its page in My orders.",
     fileTitle: "This service cannot be bought online yet",
     fileText: "File services are handled by our team. Contact support to order it.",
     fileCta: "Contact support",
@@ -278,24 +277,8 @@ export const store = {
     backHome: "Back to the home page",
   },
 
+  /** The order page of a retail account (decision 013): details, result and progress together. The key stays `track` for the progress texts. */
   track: {
-    title: "Track your order",
-    description: "Open your order page with the tracking link you received after paying.",
-    metaDescription: "Track a GSM order with your tracking link.",
-    label: "Tracking link or code",
-    hint: "Paste the whole link or only the code at its end.",
-    placeholder: "https://…/track/…",
-    submit: "Track order",
-    invalid: "Enter the tracking link or code from your payment confirmation.",
-    whereTitle: "Where do I find my tracking link?",
-    whereText:
-      "It is shown on the page you land on after paying. We do not send it by email, so save or copy it. If you paid with a checkout link from an email, open that link again to see whether the payment went through.",
-    noLinkTitle: "Lost your link?",
-    noLinkText: "Contact support with the email you used to pay and the service you ordered.",
-    noLinkCta: "Contact support",
-    orderTitle: "Your order",
-    status: "Status",
-    service: "Service",
     input: "Device or input",
     quantity: "Quantity",
     placed: "Placed",
@@ -325,14 +308,9 @@ export const store = {
     receiptNote: "If the receipt is not ready or the download fails, try again in a minute.",
     help: "Need help with this order?",
     helpCta: "Contact support",
-    saveTitle: "Save this page",
-    saveText: "This link is the only way back to your order. Copy it and keep it somewhere safe.",
-    copyLink: "Copy link",
     notFoundTitle: "We could not find this order",
-    notFoundText:
-      "The tracking link is not valid or is incomplete. Check that you pasted all of it, or try again with the link from your payment confirmation.",
-    tryAgain: "Enter another link",
-    breadcrumbHome: "Home",
+    notFoundText: "The link may be incomplete or no longer valid. Your orders are listed in your account.",
+    backToOrders: "Back to my orders",
   },
 };
 

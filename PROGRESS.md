@@ -742,3 +742,21 @@ A 44 px row above the shop header shows only logos: 29 tools of the live catalog
 `components/layout/logo-strip.tsx`). It glides without end, with no script; it holds under the pointer (no pause button, owner), and with reduced motion it
 stands still and scrolls by hand. The header is a little taller from `lg` (bar 72 px, nav row 64 px, links 44 px, larger text from `xl`). 25 tool logos were fetched from the vendors' own sites and channels (docs/LOGOS.md names the sources and the eight
 tools still without a file). The phone search row opens 2.75 rem lower.
+
+## Footer payment marks, carriers in the logo strip, one order page in the account (2026-12-03, owner's requests; `docs/decisions/012-footer-payments-and-carrier-strip.md`, `013-one-order-page.md`)
+
+**Footer.** Five marks only, in one row: Visa, Mastercard, Vodafone Cash, Binance, InstaPay (`lib/payments/accepted-methods.ts`,
+`components/layout/payment-marks.tsx`). The three groups, bank transfers, Gate.io and the 17 crypto entries left with their texts and 16 unused files of
+`public/images/payment-marks` (Vodafone Cash and InstaPay use the files of `public/images/payments`). **Logo strip.** 29 tools, then 20 telecom
+carriers (`STRIP_CARRIERS`); the phone brands left the strip, their files stay (service art looks them up by name). `carriers/t-mobile.png` is the
+same picture as `telekom.png`, so it is not listed.
+
+**One order page.** `/en/account/orders/<token>` shows a retail rank's order with its details, result and tracking timeline together
+(`app/en/account/orders/[id]/retail-order.tsx`, the shared view `components/store/tracked-order.tsx`); the same address keeps a merchant rank's own page
+by id. A retail row, the overview, the checkout's "done" pages and the support form's order field use it (`retailOrderHref`). The public Track
+Order pages, the track form and the home hero's "Track Order" cell are removed; `/track` and `/track/<token>` are two rows of `legacy-paths.ts`
+(308 to `/en/account/orders` and `/en/account/orders/<token>`, so the links of mails already sent keep working through sign-in). Header, drawer, footer,
+support page and overview say "My orders". `robots.ts` no longer disallows `/*/track/` and the sitemap no longer lists `/track`.
+**Checks:** typecheck and lint only (the owner's order: tests are written here and run by GitHub). Pinned values moved: the shop page count of
+`page-transition.test.ts` (11 to 9), the legacy table lists of `legacy-paths.test.ts` and `legacy-redirects.test.ts`, the notification link test,
+the nav row of `e2e/home-sections.spec.ts`. The e2e specs were moved to the new addresses and NOT run.

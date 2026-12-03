@@ -1,5 +1,5 @@
 // The orders of a retail account: status tabs, a table (cards on phones), 20 per page. The status and page live in the URL.
-// Rows open the tracking page of their token (lib/account/order-href.ts). Server component.
+// Rows open the order page of their token, `/account/orders/<token>` (lib/account/order-href.ts). Server component.
 import { redirect } from "next/navigation";
 import { ClipboardList } from "lucide-react";
 import { FAMILY_ROUTES } from "@/lib/account/routes";

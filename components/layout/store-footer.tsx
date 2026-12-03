@@ -1,4 +1,4 @@
-// StoreFooter (dark, like the mockup): brand and description, link columns, the payment methods the shop takes (a fixed
+// StoreFooter (dark, like the mockup): brand and description, link columns, the five payment marks the shop shows (a fixed
 // list, components/layout/payment-marks.tsx), copyright. No newsletter form (the API has none) and no social links (none
 // supplied).
 import Link from "next/link";
@@ -36,7 +36,7 @@ export function footerColumns(p: (path: string) => string): FooterColumn[] {
       title: t.footer.shop,
       links: [
         { href: p("/services"), label: t.nav.allServices },
-        { href: p("/track"), label: t.nav.trackOrder },
+        { href: p("/account/orders"), label: t.nav.myOrders },
       ],
     },
     {
@@ -94,7 +94,7 @@ export async function StoreFooter() {
             </nav>
           ))}
         </div>
-        <PaymentMarks t={{ title: t.footer.payments, groups: t.footer.paymentGroups }} />
+        <PaymentMarks t={{ title: t.footer.payments }} />
         <div className="mt-10 border-t border-inverse-raised pt-6">
           <p className="text-small text-on-inverse-muted">{fmt(t.footer.rights, { year })}</p>
         </div>

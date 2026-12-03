@@ -1,4 +1,4 @@
-// Where the payment gateway sends the buyer back: waits for the payment to be confirmed, then shows the tracking link.
+// Where the payment gateway sends the buyer back: waits for the payment to be confirmed, then shows the order page.
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Container, PageHeader } from "@/components/layout/container";
