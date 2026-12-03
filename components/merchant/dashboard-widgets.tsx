@@ -18,6 +18,7 @@ import { fmt } from "@/lib/i18n/define";
 import { statusLabel, type CommonMessages } from "@/lib/i18n/messages/common";
 import type { MerchantMessages } from "@/lib/i18n/messages/merchant";
 import { sitePath } from "@/lib/site-path";
+import { helpLink } from "@/lib/store/shop-settings";
 
 type Props = { data: MerchantDashboard; t: MerchantMessages; c: CommonMessages };
 
@@ -182,8 +183,13 @@ export function RecentOrders({ data, t, c }: Props) {
   );
 }
 
-export function HelpCard({ t }: Omit<Props, "data" | "c">) {
+/**
+ * The "Need help?" card. With the Help Center switched off (`helpCenter` false, decision 014) it speaks of the support team only and
+ * its button leads to Support.
+ */
+export function HelpCard({ t, helpCenter = true }: Omit<Props, "data" | "c"> & { helpCenter?: boolean }) {
   const h = t.dashboard.help;
+  const link = helpLink({ helpCenter }, { help: h.action, support: h.supportAction });
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-4 p-5">
@@ -193,11 +199,11 @@ export function HelpCard({ t }: Omit<Props, "data" | "c">) {
           </span>
           <div>
             <h2 className="text-subheading text-ink">{h.title}</h2>
-            <p className="text-body text-ink-muted">{h.text}</p>
+            <p className="text-body text-ink-muted">{helpCenter ? h.text : h.supportText}</p>
           </div>
         </div>
-        <ButtonLink href={sitePath("/help")} variant="secondary">
-          {h.action}
+        <ButtonLink href={link.href} variant="secondary">
+          {link.label}
         </ButtonLink>
       </div>
     </Card>

@@ -23,7 +23,9 @@ import {
   priceParam,
   requestedPage,
   resolveCategories,
+  SERVICE_TYPES,
   sortQuery,
+  typesOnShow,
   type CategoryRef,
   type ListFilter,
 } from "./catalog-facets";
@@ -324,10 +326,34 @@ describe("listFilterArgs", () => {
     expect(JSON.stringify(args)).not.toContain("\\u0000");
   });
 
+  it("sends the type rent, and a type staff hid, as the visitor's link names it (the API answers an empty list)", () => {
+    expect(SERVICE_TYPES).toEqual(["imei", "server", "rent", "remote", "file"]);
+    expect(listFilterArgs(filter({ type: ["rent", "imei"] })).type).toEqual(["imei", "rent"]);
+  });
+
   it("never sends a reversed range once it is fitted", () => {
     const fitted = fitPriceRange(30, 10, { min: 3, max: 40 });
     const args = listFilterArgs(filter(fitted));
     expect(Number(args.minPrice)).toBeLessThanOrEqual(Number(args.maxPrice));
+  });
+});
+
+describe("typesOnShow", () => {
+  const option = (value: string, count = 1, selected = false) => ({ value, count, selected });
+
+  it("keeps the options whose type is on show, in their order", () => {
+    const options = [option("imei", 7), option("server", 3), option("rent", 2), option("file", 1)];
+    expect(typesOnShow(options, ["imei", "server", "file", "remote"]).map((o) => o.value)).toEqual(["imei", "server", "file"]);
+    expect(typesOnShow(options, ["imei", "server", "rent", "file", "remote"]).map((o) => o.value)).toEqual(["imei", "server", "rent", "file"]);
+  });
+
+  it("does not offer a hidden type even when a link selected it (its chip stays, the filter form drops it)", () => {
+    const options = [option("imei", 7), option("rent", 0, true)];
+    expect(typesOnShow(options, ["imei", "server", "file", "remote"])).toEqual([option("imei", 7)]);
+  });
+
+  it("offers nothing for a shop that shows no type this list knows", () => {
+    expect(typesOnShow([option("imei")], [])).toEqual([]);
   });
 });
 

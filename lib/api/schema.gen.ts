@@ -189,7 +189,7 @@ export type GetClientDashboardResponse = {
       /** Numeric record id. */
       id: Id;
       name: string;
-      type: "imei" | "server" | "remote" | "file";
+      type: "imei" | "server" | "remote" | "file" | "rent";
     };
     source: "dhru" | "v1" | "portal" | "store" | "admin";
     result: {
@@ -566,7 +566,7 @@ export type GetClientOrdersQuery = {
   /** Keep rows where status is not (repeat the key for NOT IN) the value. */
   status_ne?: Array<"pending" | "processing" | "completed" | "rejected">;
   /** Keep rows where type equals (repeat the key for IN) the value. */
-  type?: Array<"imei" | "server" | "remote" | "file">;
+  type?: Array<"imei" | "server" | "remote" | "file" | "rent">;
   /** Keep rows where serviceId equals (repeat the key for IN) the value. */
   serviceId?: string[];
   /** Keep rows where createdAt equals (repeat the key for IN) the value. */
@@ -600,7 +600,7 @@ export type GetClientOrdersResponse = Array<{
     /** Numeric record id. */
     id: Id;
     name: string;
-    type: "imei" | "server" | "remote" | "file";
+    type: "imei" | "server" | "remote" | "file" | "rent";
   };
   source: "dhru" | "v1" | "portal" | "store" | "admin";
   result: {
@@ -666,7 +666,7 @@ export type PostClientOrdersResponse = {
       /** Numeric record id. */
       id: Id;
       name: string;
-      type: "imei" | "server" | "remote" | "file";
+      type: "imei" | "server" | "remote" | "file" | "rent";
     };
     source: "dhru" | "v1" | "portal" | "store" | "admin";
     result: {
@@ -724,7 +724,7 @@ export type GetClientOrdersByIdResponse = {
     /** Numeric record id. */
     id: Id;
     name: string;
-    type: "imei" | "server" | "remote" | "file";
+    type: "imei" | "server" | "remote" | "file" | "rent";
   };
   source: "dhru" | "v1" | "portal" | "store" | "admin";
   result: {
@@ -827,7 +827,7 @@ export type GetClientPaymentMethodsResponse = Array<{
 
 // ── GET /client/prices/export — Export my price list
 export type GetClientPricesExportQuery = {
-  type?: "imei" | "server" | "remote" | "file";
+  type?: "imei" | "server" | "remote" | "file" | "rent";
   /** Numeric record id. */
   categoryId?: Id;
 };
@@ -920,9 +920,9 @@ export type GetClientServicesQuery = {
   /** Case-insensitive text search over: name, code, category.name. */
   q?: string;
   /** Keep rows where type equals (repeat the key for IN) the value. */
-  type?: Array<"imei" | "server" | "remote" | "file">;
+  type?: Array<"imei" | "server" | "remote" | "file" | "rent">;
   /** Keep rows where type is not (repeat the key for NOT IN) the value. */
-  type_ne?: Array<"imei" | "server" | "remote" | "file">;
+  type_ne?: Array<"imei" | "server" | "remote" | "file" | "rent">;
   /** Keep rows where categoryId equals (repeat the key for IN) the value. */
   categoryId?: string[];
   /** Comma-separated service ids (at most 100, each a positive whole number): only these services, when the merchant may see them. Combines with the other filters; the page range still applies. */
@@ -934,7 +934,7 @@ export type GetClientServicesResponse = Array<{
   id: Id;
   name: string;
   code: string;
-  type: "imei" | "server" | "remote" | "file";
+  type: "imei" | "server" | "remote" | "file" | "rent";
   category: {
     id: number;
     name: string;
@@ -964,7 +964,7 @@ export type GetClientServicesByIdResponse = {
   id: Id;
   name: string;
   code: string;
-  type: "imei" | "server" | "remote" | "file";
+  type: "imei" | "server" | "remote" | "file" | "rent";
   category: {
     id: number;
     name: string;
@@ -1427,7 +1427,7 @@ export type GetStoreV1CategoriesResponse = {
     /** `<id>-<words>`: only the number before the first hyphen counts. */
     slug: string;
     name: string;
-    type: "imei" | "server" | "remote" | "file";
+    type: "imei" | "server" | "remote" | "file" | "rent";
     /** Services with a switched-on page that can be bought now. */
     serviceCount: number;
   }>;
@@ -1476,7 +1476,7 @@ export type PostStoreV1CheckoutSessionsResponse = {
     /** Numeric record id. */
     id: Id;
     name: string;
-    type: "imei" | "server" | "remote" | "file";
+    type: "imei" | "server" | "remote" | "file" | "rent";
     deliveryTime: string;
   };
   quantity: number;
@@ -1553,7 +1553,7 @@ export type GetStoreV1CheckoutSessionsByTokenResponse = {
     /** Numeric record id. */
     id: Id;
     name: string;
-    type: "imei" | "server" | "remote" | "file";
+    type: "imei" | "server" | "remote" | "file" | "rent";
     deliveryTime: string;
   };
   quantity: number;
@@ -1752,6 +1752,20 @@ export type GetStoreV1ConfigResponse = {
     version: string;
     effectiveFrom: IsoDateTime | null;
   }>;
+  /** Off: hide the Help Center (its public routes answer `[]` and `404`). */
+  helpCenter: boolean;
+  /** The service types on show, in the order of the type list (all of them when staff hid none). */
+  serviceTypes: Array<"imei" | "server" | "remote" | "file" | "rent">;
+  /** The contact details of the footer; `null` when staff left one empty. */
+  contact: {
+    /** An `https` link to `t.me` or `telegram.me`. */
+    telegram: string | null;
+    email: string | null;
+    /** As staff typed it: an optional `+`, digits, single spaces or hyphens. */
+    phone: string | null;
+    /** An `https` link to a Facebook page. */
+    facebook: string | null;
+  };
 };
 
 // ── POST /store/v1/files — Upload a receipt
@@ -2564,7 +2578,7 @@ export type GetStoreV1OrdersByTokenResponse = {
   status: "pending" | "processing" | "completed" | "rejected";
   service: {
     name: string;
-    type: "imei" | "server" | "remote" | "file";
+    type: "imei" | "server" | "remote" | "file" | "rent";
     deliveryTime: string;
   };
   /** The IMEI or other main input with all but its last four characters hidden. */
@@ -2666,7 +2680,7 @@ export type GetStoreV1SearchQuery = {
   network?: string | string[];
   country?: string | string[];
   categoryId?: number | number[];
-  type?: "imei" | "server" | "remote" | "file" | Array<"imei" | "server" | "remote" | "file">;
+  type?: "imei" | "server" | "remote" | "file" | "rent" | Array<"imei" | "server" | "remote" | "file" | "rent">;
   availability?: "in_stock" | "on_request";
   featured?: "true" | "false";
   sort?: "relevance" | "popular" | "title" | "listedAt" | "price";
@@ -2705,7 +2719,7 @@ export type GetStoreV1SearchResponse = {
     /** The country the service is for (empty when none). */
     country: string;
     isFeatured: boolean;
-    type: "imei" | "server" | "remote" | "file";
+    type: "imei" | "server" | "remote" | "file" | "rent";
     /** How long it takes, as text (English, or the supplier's own words). */
     deliveryTime: string;
     /** The catalog category of the service (what `GET /store/v1/categories` lists). */
@@ -2815,7 +2829,7 @@ export type GetStoreV1SearchSuggestResponse = {
     titleHighlight: string;
     brand: string;
     network: string;
-    type: "imei" | "server" | "remote" | "file";
+    type: "imei" | "server" | "remote" | "file" | "rent";
     category: {
       /** Numeric record id. */
       id: Id;
@@ -2867,7 +2881,7 @@ export type GetStoreV1ServicesQuery = {
   /** Keep rows where featured equals (repeat the key for IN) the value. */
   featured?: Array<"true" | "false">;
   /** Keep rows where type equals (repeat the key for IN) the value. */
-  type?: Array<"imei" | "server" | "remote" | "file">;
+  type?: Array<"imei" | "server" | "remote" | "file" | "rent">;
   /** Keep rows where categoryId equals (repeat the key for IN) the value. */
   categoryId?: string[];
   /** Keep rows where availability equals (repeat the key for IN) the value. */
@@ -2896,7 +2910,7 @@ export type GetStoreV1ServicesResponse = Array<{
   /** The country the service is for (empty when none). */
   country: string;
   isFeatured: boolean;
-  type: "imei" | "server" | "remote" | "file";
+  type: "imei" | "server" | "remote" | "file" | "rent";
   /** How long it takes, as text (English, or the supplier's own words). */
   deliveryTime: string;
   /** The catalog category of the service (what `GET /store/v1/categories` lists). */
@@ -2961,7 +2975,7 @@ export type GetStoreV1ServicesBySlugResponse = {
   /** The country the service is for (empty when none). */
   country: string;
   isFeatured: boolean;
-  type: "imei" | "server" | "remote" | "file";
+  type: "imei" | "server" | "remote" | "file" | "rent";
   /** How long it takes, as text (English, or the supplier's own words). */
   deliveryTime: string;
   /** The catalog category of the service (what `GET /store/v1/categories` lists). */

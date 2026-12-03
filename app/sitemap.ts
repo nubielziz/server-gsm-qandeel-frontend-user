@@ -1,12 +1,14 @@
 // sitemap.xml: the site's English addresses (decision 039: no other language, no alternates). Services, help articles,
 // content pages (`GET /store/v1/pages`, newest first, without bodies) and the legal documents in force come from the API.
 // A content page that is marked `noindex` is live but never listed here; drafts and legal documents are not in the page
-// list at all. Old Arabic addresses are never listed: they answer a permanent redirect (next.config.ts).
+// list at all. Old Arabic addresses are never listed: they answer a permanent redirect (next.config.ts). With the Help Center
+// switched off (decision 014) `/help` and its articles are not listed: they answer a temporary redirect to Support.
 import type { MetadataRoute } from "next";
 import { getStoreConfig, listContentPages, listHelpArticles } from "@/lib/api/public";
 import type { StorePageListItem } from "@/lib/api/types";
 import { allListedServices } from "@/lib/catalog";
 import { sitePath } from "@/lib/site-path";
+import { getShopSettings } from "@/lib/store/read-shop-settings";
 
 const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:5175").replace(/\/+$/, "");
 const url = (path = "/") => `${site}${sitePath(path)}`;
@@ -28,8 +30,9 @@ async function allContentPages(): Promise<StorePageListItem[]> {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: Entry[] = [];
+  const shop = await getShopSettings();
 
-  for (const path of ["/", "/services", "/help"]) {
+  for (const path of shop.helpCenter ? ["/", "/services", "/help"] : ["/", "/services"]) {
     entries.push({
       url: url(path),
       changeFrequency: path === "/" || path === "/services" ? "daily" : "monthly",
@@ -50,9 +53,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       entries.push({ url: url(`/services/${encodeURIComponent(service.slug)}`), changeFrequency: "weekly", priority: 0.8 });
     }
 
-    const help = await listHelpArticles({ end: 100 });
-    for (const article of help.data) {
-      entries.push({ url: url(`/help/${encodeURIComponent(article.slug)}`), lastModified: article.updatedAt, changeFrequency: "monthly", priority: 0.5 });
+    if (shop.helpCenter) {
+      const help = await listHelpArticles({ end: 100 });
+      for (const article of help.data) {
+        entries.push({ url: url(`/help/${encodeURIComponent(article.slug)}`), lastModified: article.updatedAt, changeFrequency: "monthly", priority: 0.5 });
+      }
     }
   } catch {
     // The API is unreachable: serve the static pages only rather than failing the sitemap.

@@ -12,6 +12,7 @@ import {
   parseOrdersFilters,
   parseServicesFilters,
   pricesExportQuery,
+  SERVICE_TYPES,
   servicesQuery,
 } from "./lists";
 
@@ -37,6 +38,11 @@ describe("services", () => {
   it("sends only declared, valid filters", () => {
     const f = parseServicesFilters({ q: " apple ", type: "imei", categoryId: "3", sort: "name", page: "2", junk: "x" });
     expect(qs(servicesQuery(f))).toBe("?_start=50&_end=100&_sort=name&_order=asc&q=apple&type=imei&categoryId=3");
+  });
+  it("knows every type of the API, the type rent included (the shop's hidden types never narrow a merchant's own lists)", () => {
+    expect(SERVICE_TYPES).toEqual(["imei", "server", "rent", "remote", "file"]);
+    expect(parseServicesFilters({ type: "rent" }).type).toBe("rent");
+    expect(parseOrdersFilters({ type: "rent" }).type).toBe("rent");
   });
   it("drops values the API would refuse", () => {
     const f = parseServicesFilters({ type: "phone", categoryId: "abc", sort: "price" });

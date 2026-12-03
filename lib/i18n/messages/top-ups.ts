@@ -301,6 +301,8 @@ export const topUps = {
         title: "Need help with an invoice?",
         text: "Contact support about billing or payment records.",
         action: "Help center",
+        /** The button's text while the Help Center is switched off (decision 014). */
+        supportAction: "Contact support",
       },
     },
 

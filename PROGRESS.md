@@ -760,3 +760,20 @@ support page and overview say "My orders". `robots.ts` no longer disallows `/*/t
 **Checks:** typecheck and lint only (the owner's order: tests are written here and run by GitHub). Pinned values moved: the shop page count of
 `page-transition.test.ts` (11 to 9), the legacy table lists of `legacy-paths.test.ts` and `legacy-redirects.test.ts`, the notification link test,
 the nav row of `e2e/home-sections.spec.ts`. The e2e specs were moved to the new addresses and NOT run.
+
+## Help Center switch, service types from the server and rent, contact links (2026-12-03, owner's requests; `docs/decisions/014-*.md`, `015-*.md`, `016-*.md`; backend decisions 087 and 088)
+
+**One reading.** `GET /store/v1/config` now also sends `helpCenter`, `serviceTypes` and `contact`. `lib/store/shop-settings.ts` (pure) reads them (a missing
+field means the shop of before: Help Center on, the four types before rent, no contact block); `getShopSettings` (`lib/store/read-shop-settings.ts`) is the
+cached public read and never throws.
+**Help Center (014).** Off: no Help link in the header row and drawer, the footer, the support page and the home page (the help banner goes, the two others
+share the row); the checkout header, the merchant help card, the retail quick link, the invoices help card and the empty Add funds page lead to Support
+(`helpLink`); `/help` and `/help/<slug>` redirect to `/en/support` with a temporary redirect (`HelpCenterGate`); the sitemap leaves them out.
+**Types (015).** The type `rent` (label "Rent", the `Timer` icon, behaves as `server`); the nav row, the drawer and the catalog's type filter list only the types on
+show, in the order IMEI, Server, Rent, File, Remote; a merchant's own order and service lists keep all five.
+**Contact (016).** A "Contact us" row above the legal line: Telegram, Facebook (new tab), email, phone, only what the server sends, `https` only.
+**Checks:** typecheck and lint only (the owner's order: tests are written here and run by GitHub). New tests: `lib/store/shop-settings.test.ts`,
+`components/layout/store-header.test.tsx`, `components/layout/contact-block.test.tsx`, `app/sitemap.test.ts`. Updated: `store-footer.test.ts`,
+`legacy-addresses.test.tsx` (the gate), `account-overview.test.tsx`, `dashboard-widgets.test.tsx`, `merchant-add-funds.test.tsx`,
+`catalog-facets.test.ts`, `merchant/lists.test.ts`, `active-path.test.ts`, `nav-link.test.tsx`, `e2e/home-sections.spec.ts` (the nav row now names "Rent services").
+Not run.

@@ -13,6 +13,8 @@ import { sitePath } from "@/lib/site-path";
 import { fmt } from "@/lib/i18n/define";
 import { account } from "@/lib/i18n/messages/account";
 import { settle } from "@/lib/merchant/load";
+import { getShopSettings } from "@/lib/store/read-shop-settings";
+import { helpLink } from "@/lib/store/shop-settings";
 import { OrdersTable } from "@/components/account/orders-table";
 import { PageError } from "@/components/merchant/page-error";
 import { Badge } from "@/components/ui/badge";
@@ -26,16 +28,19 @@ import { OverviewHeader } from "./overview-header";
 export const OVERVIEW_ORDERS = 5;
 
 export async function RetailOverview({ me }: { me: AccountMe }) {
-  const read = await settle(
-    apiSessionList<CustomerOrder>(FAMILY_ROUTES.store.orders, { query: listQuery({ start: 0, end: OVERVIEW_ORDERS }) }),
-  );
+  const [read, shop] = await Promise.all([
+    settle(apiSessionList<CustomerOrder>(FAMILY_ROUTES.store.orders, { query: listQuery({ start: 0, end: OVERVIEW_ORDERS }) })),
+    getShopSettings(),
+  ]);
   const t = account;
   const o = t.overview;
   const p = (path: string) => sitePath(path);
+  // The last quick link leads to the Help Center, or to Support while the Help Center is switched off (decision 014).
+  const help = helpLink(shop, { help: o.quick.help, support: o.quick.support });
   const quick = [
     { href: p("/services"), label: o.quick.browse, icon: <Store aria-hidden="true" /> },
     { href: p("/account/orders"), label: o.quick.orders, icon: <ClipboardList aria-hidden="true" /> },
-    { href: p("/help"), label: o.quick.help, icon: <CircleHelp aria-hidden="true" /> },
+    { href: help.href, label: help.label, icon: <CircleHelp aria-hidden="true" /> },
   ];
 
   return (

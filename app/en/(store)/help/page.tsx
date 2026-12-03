@@ -1,9 +1,11 @@
 // Help center: search, category chips (derived from the articles themselves) and an accordion of questions. The shell is
-// static; the filtered list reads `searchParams` behind <Suspense>.
+// static; the filtered list reads `searchParams` behind <Suspense>. While staff have the Help Center switched off, the page is a
+// temporary redirect to Support (decision 014: `HelpCenterGate`).
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { LifeBuoy, SearchX } from "lucide-react";
 import { Container, PageHeader } from "@/components/layout/container";
+import { HelpCenterGate } from "@/components/store/help-center-gate";
 import { PageTransition } from "@/components/layout/page-transition";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { ButtonLink } from "@/components/ui/button";
@@ -36,6 +38,7 @@ export default function HelpPage(props: PageProps<"/en/help">) {
   return (
     <PageTransition>
       <Container width="narrow" className="py-8 lg:py-10">
+        <HelpCenterGate />
         <PageHeader
           eyebrow={
             <Breadcrumbs label={c.workspace.breadcrumbLabel} items={[{ label: t.home.title, href: sitePath() }, { label: t.help.title }]} />

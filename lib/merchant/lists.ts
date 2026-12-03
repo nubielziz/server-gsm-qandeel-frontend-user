@@ -39,7 +39,9 @@ export function dayEndIso(date: string): string {
 
 // ── Services ───────────────────────────────────────────────────────────────────────────────────────────────
 
-export const SERVICE_TYPES = ["imei", "server", "remote", "file"] as const;
+// Every type of the API, hidden or not: the shop's switch that hides a type from visitors (decision 015) never narrows what an
+// account sees of its own services and orders.
+export const SERVICE_TYPES = ["imei", "server", "rent", "remote", "file"] as const;
 export type ServiceTypeFilter = (typeof SERVICE_TYPES)[number];
 export const SERVICE_SORTS = ["category", "name", "type"] as const;
 export type ServiceSort = (typeof SERVICE_SORTS)[number];

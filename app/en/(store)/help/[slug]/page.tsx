@@ -1,11 +1,13 @@
 // One help article: question, answer (Markdown), category, updated date, a helpful vote, and a way to reach support.
 // The address of a deleted Arabic article (decision 039) sends the reader on to the help centre (`legacyPath`, plan 30
-// §7.1): inside a 200 answer that streams, so the metadata of a slug with no article is always `noindex`.
+// §7.1): inside a 200 answer that streams, so the metadata of a slug with no article is always `noindex`. While staff have the Help
+// Center switched off, the page is a temporary redirect to Support (decision 014: `HelpCenterGate`).
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowLeft, Headset } from "lucide-react";
 import { Container } from "@/components/layout/container";
+import { HelpCenterGate } from "@/components/store/help-center-gate";
 import { PageTransition } from "@/components/layout/page-transition";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
@@ -55,6 +57,7 @@ export default function HelpArticlePage(props: PageProps<"/en/help/[slug]">) {
   return (
     <PageTransition>
       <Container width="narrow" className="py-8 lg:py-10">
+        <HelpCenterGate />
         <Suspense fallback={<ArticleSkeleton />}>
           <Article params={props.params} />
         </Suspense>

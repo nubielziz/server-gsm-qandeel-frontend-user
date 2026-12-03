@@ -3,6 +3,8 @@
 // retired address and the reader is sent on with `permanentRedirect` (on a streamed page an instant redirect inside a
 // 200 answer), else the page is a 404. Because that answer is a 200, the metadata of a slug with no page must say
 // `noindex`: pinned here for the service, content and help pages. The API reads are replaced; the pages' own code runs.
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LegacySlug, StoreServiceDetail } from "@/lib/api/types";
@@ -12,6 +14,8 @@ const reads = vi.hoisted(() => ({
   pages: new Map<string, unknown>(),
   help: new Map<string, unknown>(),
   legacy: new Map<string, LegacySlug>(),
+  /** What `GET /store/v1/config` answers: `{}` is an older server (the shop settings read as their defaults). */
+  config: {} as Record<string, unknown>,
 }));
 
 vi.mock("@/lib/api/public", async (importOriginal) => {
@@ -22,6 +26,7 @@ vi.mock("@/lib/api/public", async (importOriginal) => {
     getStoreService: async (slug: string) => reads.services.get(slug) ?? null,
     getContentPage: async (slug: string) => reads.pages.get(slug) ?? null,
     getHelpArticle: async (slug: string) => reads.help.get(slug) ?? null,
+    getStoreConfig: async () => reads.config,
     getLegacySlug: legacy,
     legacyPath: async (kind: string, slug: string) => (await legacy(kind, slug))?.path ?? null,
   };
@@ -34,7 +39,8 @@ import HelpArticlePage, { generateMetadata as helpMetadata } from "@/app/en/(sto
 const SERVICE = { id: 1, slug: "icloud-clean-lost-check", title: "iCloud check", summary: "", seoTitle: "", seoDescription: "" } as unknown as StoreServiceDetail;
 
 beforeEach(() => {
-  for (const map of Object.values(reads)) map.clear();
+  for (const map of [reads.services, reads.pages, reads.help, reads.legacy]) map.clear();
+  reads.config = {};
   reads.services.set(SERVICE.slug, SERVICE);
   reads.pages.set("terms", { slug: "terms", title: "Terms", seoTitle: "", seoDescription: "", noindex: false, canonicalUrl: null });
   reads.help.set("12-how-to-order", { slug: "12-how-to-order", question: "How to order", answerMd: "Like this." });
@@ -116,5 +122,27 @@ describe("where an old address sends the reader (permanentRedirect: 308 where th
   it("help article: the help centre; an unknown slug is a 404", async () => {
     expect(await outcome(HelpArticlePage, "Article", "7-old-article")).toBe("redirect:308:/en/help");
     expect(await outcome(HelpArticlePage, "Article", "9-nope")).toBe("404");
+  });
+});
+
+describe("the help pages while staff have the Help Center switched off (decision 014)", () => {
+  // The gate is the first part of each page: a temporary redirect (307), never a permanent one (the switch can come back).
+  it("the article page redirects to Support with a temporary redirect", async () => {
+    reads.config = { helpCenter: false };
+    expect(await outcome(HelpArticlePage, "HelpCenterGate", "12-how-to-order")).toBe("redirect:307:/en/support");
+  });
+
+  it("the article page draws as before while it is on, and for a server that does not send the switch", async () => {
+    for (const config of [{}, { helpCenter: true }]) {
+      reads.config = config;
+      expect(await outcome(HelpArticlePage, "HelpCenterGate", "12-how-to-order")).toBe("rendered");
+    }
+  });
+
+  it("the help list page opens with the same gate (its markup needs the request's search params, so the source is read)", () => {
+    const source = readFileSync(path.join(__dirname, "../../app/en/(store)/help/page.tsx"), "utf8");
+    expect(source).toContain('import { HelpCenterGate } from "@/components/store/help-center-gate";');
+    expect(source).toMatch(/<Container width="narrow" className="py-8 lg:py-10">\s*<HelpCenterGate \/>/);
+    expect(source).not.toContain("permanentRedirect");
   });
 });

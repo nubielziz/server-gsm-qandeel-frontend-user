@@ -9,6 +9,7 @@ import { sitePath } from "@/lib/site-path";
 import { common } from "@/lib/i18n/messages/common";
 import { merchant } from "@/lib/i18n/messages/merchant";
 import { settle } from "@/lib/merchant/load";
+import { getShopSettings } from "@/lib/store/read-shop-settings";
 import { BalanceCard, HelpCard, OrderStats, RecentOrders } from "@/components/merchant/dashboard-widgets";
 import { PageError } from "@/components/merchant/page-error";
 import { ButtonLink } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import { OverviewHeader } from "./overview-header";
 
 export async function MerchantOverview({ me }: { me: AccountMe }) {
   // No-store and per request, as every personal read. A rank refusal (403) or a signed-out answer is routed by PageError.
-  const result = await settle(apiSessionGet<MerchantDashboard>(FAMILY_ROUTES.client.dashboard));
+  const [result, shop] = await Promise.all([settle(apiSessionGet<MerchantDashboard>(FAMILY_ROUTES.client.dashboard)), getShopSettings()]);
   const t = merchant;
   const header = (
     <OverviewHeader
@@ -54,7 +55,7 @@ export async function MerchantOverview({ me }: { me: AccountMe }) {
       <div className="min-w-0">
         <RecentOrders {...props} />
       </div>
-      <HelpCard t={t} />
+      <HelpCard t={t} helpCenter={shop.helpCenter} />
     </div>
   );
 }

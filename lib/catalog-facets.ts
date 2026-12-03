@@ -45,8 +45,20 @@ export type FacetOption = {
   selected: boolean;
 };
 
-/** The service types the API knows (`type` filter values). */
-export const SERVICE_TYPES: readonly ServiceType[] = ["imei", "server", "remote", "file"];
+/**
+ * The service types the API knows (`type` filter values). A type staff hid answers an empty list, never an error, so a link that
+ * names one is still read; the filter panel offers only the types on show (`typesOnShow`).
+ */
+export const SERVICE_TYPES: readonly ServiceType[] = ["imei", "server", "rent", "remote", "file"];
+
+/**
+ * The options of the type filter that the shop shows (decision 015): the ones whose type is on show. A selected hidden type
+ * (a link that names it) is not offered: its chip stays so the visitor can remove it, and the next filter change drops it.
+ * @param shown the types on show (`ShopSettings.serviceTypes`)
+ */
+export function typesOnShow(options: readonly FacetOption[], shown: readonly string[]): FacetOption[] {
+  return options.filter((option) => shown.includes(option.value));
+}
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const units = (n: number) => `${n}.0000`;

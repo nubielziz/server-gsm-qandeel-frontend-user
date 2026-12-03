@@ -70,6 +70,9 @@ export const merchant = {
       title: "Need help?",
       text: "Read the help center for guides, or contact the support team.",
       action: "Open help center",
+      /** What the card says while the Help Center is switched off (decision 014). */
+      supportText: "Contact the support team and we will help you.",
+      supportAction: "Contact support",
     },
   },
 

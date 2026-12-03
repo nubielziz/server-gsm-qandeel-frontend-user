@@ -1,5 +1,5 @@
-// StoreHeader (mockup "E-Commerce"): logo, search, currency, account area, then a nav row (the four service-type links "IMEI services",
-// "Server services", "File services" and "Remote services", and the other links) whose black pill marks the current page's
+// StoreHeader (mockup "E-Commerce"): logo, search, currency, account area, then a nav row (the service-type links "IMEI services",
+// "Server services", "Rent services", "File services" and "Remote services", and the other links) whose black pill marks the current page's
 // link and slides to the next one (components/layout/nav-row.tsx); on pages without a current link (the home page) it is
 // hidden. "All services" and "All categories" left the row on 2026-12-01 (owner); the phone drawer keeps both.
 // A type link opens the catalog filtered to that type (`/services?type=imei`...). Its path is the one of "All services",
@@ -7,6 +7,10 @@
 // current for exactly that one type, "All services" for the catalog without a type or with two or more, never both.
 // From `xl` the type links read "IMEI services"; between `lg` and `xl` the row is tight and they read "IMEI" (the word
 // "services" stays in the accessible name).
+// Which type links show, and whether "Help center" shows, are shop settings that staff switch in the console (decisions 014 and 015):
+// the header reads them with the cached public config (`getShopSettings`, lib/store), so it stays a static shell. A type staff hid is
+// in neither the row nor the drawer, and "All services" gives way to the types that are drawn only. With the Help Center off its link
+// is gone from the row and the drawer (Support stays).
 // There is no cart, no favourites, no bell and no social sign-in (the API has none).
 // Mobile: a compact bar (logo, search toggle, account, menu button) and a start-side drawer with the nav, the same
 // categories in a `<details>` block, and a bottom row with the currency picker and the theme switch. The theme switch is
@@ -25,6 +29,7 @@ import { ClipboardList, Headset, LayoutGrid, LifeBuoy } from "lucide-react";
 import { serviceTypeIcons } from "@/components/store/service-art";
 import type { ServiceType } from "@/lib/api/types";
 import { sitePath } from "@/lib/site-path";
+import { getShopSettings } from "@/lib/store/read-shop-settings";
 import { common } from "@/lib/i18n/messages/common";
 import { search as searchMessages } from "@/lib/i18n/messages/search";
 import { SearchInput } from "@/components/ui/search-input";
@@ -50,9 +55,6 @@ const drawerLinkClasses =
   "flex min-h-12 items-center gap-3 rounded-control px-3 text-body font-semibold text-ink transition-colors hover:bg-surface-muted " +
   "aria-[current=page]:bg-surface-sunken [&_svg]:size-5 [&_svg]:text-ink-muted";
 
-/** The service types the nav links to, in the row's order (the owner's order, not the catalog's). */
-const NAV_TYPES = ["imei", "server", "file", "remote"] as const satisfies readonly ServiceType[];
-
 /** Query parameter of the catalog that holds the service type (the catalog page reads `type`, components/store/service-list.tsx). */
 const TYPE_PARAM = "type";
 
@@ -63,8 +65,10 @@ const typeHref = (type: ServiceType) => sitePath(`/services?${TYPE_PARAM}=${type
 export async function StoreHeader() {
   const t = common;
   const s = searchMessages;
-  const categories = await loadMenuCategories();
+  const [categories, shop] = await Promise.all([loadMenuCategories(), getShopSettings()]);
   const p = (path: string) => sitePath(path);
+  // The types on show, in the row's order (the owner's order, not the catalog's): `shop.serviceTypes` is already in it.
+  const navTypes = shop.serviceTypes;
 
   // The combobox's texts (it is a Client Component: it gets only the strings it shows).
   const labels: SearchComboboxLabels = {
@@ -104,8 +108,8 @@ export async function StoreHeader() {
     );
   };
 
-  /** "All services" gives way to a type link when the URL is the catalog with exactly one of the four types. */
-  const exceptTypes = { name: TYPE_PARAM, oneOf: NAV_TYPES };
+  /** "All services" gives way to a type link when the URL is the catalog with exactly one of the types that are drawn. */
+  const exceptTypes = { name: TYPE_PARAM, oneOf: navTypes };
   const typeLabels = t.nav.typeLinks;
 
   const nav = (
@@ -113,7 +117,7 @@ export async function StoreHeader() {
       {/* Text only: the row is tight. "services" is hidden below `xl` for sighted visitors (sr-only keeps it in the
           accessible name; the no-break space keeps the name "IMEI services" and the gap at `xl`). One inner span, so
           the link's flex gap does not open between the two words. */}
-      {NAV_TYPES.map((type) => (
+      {navTypes.map((type) => (
         <NavLink key={type} href={typeHref(type)} param={{ name: TYPE_PARAM, is: type }} className={navLinkClasses}>
           <span>
             {typeLabels[type].short}
@@ -124,9 +128,11 @@ export async function StoreHeader() {
       <NavLink href={p("/account/orders")} className={navLinkClasses}>
         {t.nav.myOrders}
       </NavLink>
-      <NavLink href={p("/help")} className={navLinkClasses}>
-        {t.nav.help}
-      </NavLink>
+      {shop.helpCenter ? (
+        <NavLink href={p("/help")} className={navLinkClasses}>
+          {t.nav.help}
+        </NavLink>
+      ) : null}
       <span className="ms-auto" />
       <NavLink href={p("/support")} className={navLinkClasses}>
         <Headset aria-hidden="true" />
@@ -142,7 +148,7 @@ export async function StoreHeader() {
           <LayoutGrid aria-hidden="true" />
           {t.nav.allServices}
         </NavLink>
-        {NAV_TYPES.map((type) => {
+        {navTypes.map((type) => {
           const Icon = serviceTypeIcons[type];
           return (
             <NavLink key={type} href={typeHref(type)} param={{ name: TYPE_PARAM, is: type }} className={drawerLinkClasses}>
@@ -156,10 +162,12 @@ export async function StoreHeader() {
           <ClipboardList aria-hidden="true" />
           {t.nav.myOrders}
         </NavLink>
-        <NavLink href={p("/help")} className={drawerLinkClasses}>
-          <LifeBuoy aria-hidden="true" />
-          {t.nav.help}
-        </NavLink>
+        {shop.helpCenter ? (
+          <NavLink href={p("/help")} className={drawerLinkClasses}>
+            <LifeBuoy aria-hidden="true" />
+            {t.nav.help}
+          </NavLink>
+        ) : null}
         <NavLink href={p("/support")} className={drawerLinkClasses}>
           <Headset aria-hidden="true" />
           {t.nav.support}

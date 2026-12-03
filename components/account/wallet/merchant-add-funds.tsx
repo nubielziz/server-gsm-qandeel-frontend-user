@@ -9,14 +9,19 @@ import type { PaymentMethod } from "@/lib/api/types";
 import { topUps } from "@/lib/i18n/messages/top-ups";
 import { routeOnError, settle, type Settled } from "@/lib/merchant/load";
 import { sitePath } from "@/lib/site-path";
+import { getShopSettings } from "@/lib/store/read-shop-settings";
+import { helpHref } from "@/lib/store/shop-settings";
 import { WalletLoadError } from "@/components/account/wallet/wallet-parts";
 import { TopUpForm } from "@/components/merchant/top-up-form";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 
-/** The Add funds page of a merchant rank, from the methods that were read. */
-export function MerchantAddFundsBody({ methods }: { methods: Settled<PaymentMethod[]> }) {
+/**
+ * The Add funds page of a merchant rank, from the methods that were read. When no method is set up the page offers a way to ask
+ * for help: the Help Center, or Support while the Help Center is switched off (`helpCenter` false, decision 014).
+ */
+export function MerchantAddFundsBody({ methods, helpCenter = true }: { methods: Settled<PaymentMethod[]>; helpCenter?: boolean }) {
   const t = topUps;
   const m = t.merchant.add;
   if (!methods.ok) {
@@ -33,7 +38,7 @@ export function MerchantAddFundsBody({ methods }: { methods: Settled<PaymentMeth
           icon={<Landmark aria-hidden="true" />}
           title={m.emptyTitle}
           description={m.emptyText}
-          action={<ButtonLink href={sitePath("/help")}>{m.emptyAction}</ButtonLink>}
+          action={<ButtonLink href={helpHref({ helpCenter })}>{m.emptyAction}</ButtonLink>}
         />
       </Card>
     );
@@ -43,7 +48,7 @@ export function MerchantAddFundsBody({ methods }: { methods: Settled<PaymentMeth
 
 /** The Add funds page of a merchant rank. */
 export async function MerchantAddFundsView() {
-  const methods = await settle(apiSessionGet<PaymentMethod[]>("/client/payment-methods"));
+  const [methods, shop] = await Promise.all([settle(apiSessionGet<PaymentMethod[]>("/client/payment-methods")), getShopSettings()]);
   if (!methods.ok) routeOnError(methods.error, { next: sitePath("/account/wallet/add-funds") });
-  return <MerchantAddFundsBody methods={methods} />;
+  return <MerchantAddFundsBody methods={methods} helpCenter={shop.helpCenter} />;
 }

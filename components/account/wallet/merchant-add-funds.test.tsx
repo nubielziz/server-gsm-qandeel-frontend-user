@@ -47,6 +47,13 @@ describe("Add funds of a merchant rank", () => {
     expect(html).toContain('href="/en/help"');
   });
 
+  it("asks for help at Support, not at the help center, while the help center is off (decision 014)", () => {
+    const html = wrap(<MerchantAddFundsBody methods={{ ok: true, data: [] }} helpCenter={false} />);
+    expect(html).toContain("No payment methods are available");
+    expect(html).toContain('href="/en/support"');
+    expect(html).not.toContain('href="/en/help"');
+  });
+
   it("says why the methods could not be read, with the request reference", () => {
     const methods = { ok: false as const, error: new ApiError({ status: 500, code: "INTERNAL_ERROR", requestId: "req-6602" }) };
     const html = wrap(<MerchantAddFundsBody methods={methods} />);

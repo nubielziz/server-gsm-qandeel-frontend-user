@@ -32,6 +32,8 @@ import { common, statusLabel, type CommonMessages } from "@/lib/i18n/messages/co
 import { topUps, type TopUpsMessages } from "@/lib/i18n/messages/top-ups";
 import { labelOf } from "@/lib/merchant/format";
 import { settle } from "@/lib/merchant/load";
+import { getShopSettings } from "@/lib/store/read-shop-settings";
+import { helpLink } from "@/lib/store/shop-settings";
 import {
   INVOICES_PER_PAGE,
   INVOICE_KINDS,
@@ -90,6 +92,8 @@ async function Invoices({ searchParams }: { searchParams: Promise<SearchParams> 
   const filters = parseInvoicesFilters(sp);
   const base = sitePath("/account/invoices");
   await requireRank("merchant", base);
+  // The card at the bottom leads to the Help Center, or to Support while the Help Center is switched off (decision 014).
+  const help = helpLink(await getShopSettings(), { help: t.invoices.help.action, support: t.invoices.help.supportAction });
 
   const [list, open, paid, voided] = await Promise.all([
     settle(apiSessionList<Invoice>("/client/invoices", { query: invoicesQuery(filters) })),
@@ -234,8 +238,8 @@ async function Invoices({ searchParams }: { searchParams: Promise<SearchParams> 
                   <p className="text-body text-ink-muted">{t.invoices.help.text}</p>
                 </div>
               </div>
-              <ButtonLink href={sitePath("/help")} variant="secondary">
-                {t.invoices.help.action}
+              <ButtonLink href={help.href} variant="secondary">
+                {help.label}
               </ButtonLink>
             </div>
           </Card>

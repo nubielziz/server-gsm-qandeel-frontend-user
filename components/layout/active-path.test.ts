@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { isActiveLink, isActivePath, type ActiveRule } from "./active-path";
 
 const CATALOG = "/en/services";
-const TYPES = ["imei", "server", "file", "remote"] as const;
+/** The service types of the header's row, in its order, with every type on show (decision 015). */
+const TYPES = ["imei", "server", "rent", "file", "remote"] as const;
 
 /** The rules of the header's catalog links (components/layout/store-header.tsx), in the row's order. */
 const ALL: ActiveRule = { exceptParam: { name: "type", oneOf: TYPES } };
@@ -49,6 +50,13 @@ describe("the catalog links: exactly one is current", () => {
     for (const type of TYPES) expect(current(CATALOG, `type=${type}`)).toEqual([type]);
     expect(current(CATALOG, "stock=1&type=server&brand=apple")).toEqual(["server"]);
     expect(current(CATALOG, "page=2&type=file")).toEqual(["file"]);
+  });
+
+  it("a type staff hid has no link: a URL that names it leaves All services current (the list is empty, never an error)", () => {
+    const shown = ["imei", "server", "file", "remote"] as const;
+    const rule: ActiveRule = { exceptParam: { name: "type", oneOf: shown } };
+    expect(isActiveLink(CATALOG, query("type=rent"), CATALOG, "prefix", rule)).toBe(true);
+    expect(isActiveLink(CATALOG, query("type=imei"), CATALOG, "prefix", rule)).toBe(false);
   });
 
   it("two types chosen in the sidebar: All services, no type link", () => {

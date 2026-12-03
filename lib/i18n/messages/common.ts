@@ -23,12 +23,14 @@ export const common = {
     menu: "Menu",
     categories: "Categories",
     /**
-     * The four service-type links (they open the catalog filtered to a type). The desktop row shows `short` below `xl`
-     * and `short rest` from `xl` (the whole text stays in the accessible name); the phone menu shows both.
+     * The service-type links (they open the catalog filtered to a type; the header draws the ones the server says are on
+     * show, decision 015). The desktop row shows `short` below `xl` and `short rest` from `xl` (the whole text stays in the
+     * accessible name); the phone menu shows both.
      */
     typeLinks: {
       imei: { short: "IMEI", rest: "services" },
       server: { short: "Server", rest: "services" },
+      rent: { short: "Rent", rest: "services" },
       file: { short: "File", rest: "services" },
       remote: { short: "Remote", rest: "services" },
     },
@@ -66,10 +68,21 @@ export const common = {
     becomeMerchant: "Become a merchant",
     rights: "© {year} IMEI-HUB. All rights reserved.",
     payments: "Payment methods",
+    /** The contact block (decision 016): its heading and the names of the two web links; an email address and a number show as they are. */
+    contact: {
+      title: "Contact us",
+      telegram: "Telegram",
+      facebook: "Facebook",
+      /** Said to a screen reader before the address or number, which is the visible text. */
+      email: "Email",
+      phone: "Phone",
+    },
   },
   checkoutHeader: {
     backToStore: "Back to store",
     helpCenter: "Help center",
+    /** The link that takes the Help Center's place while it is switched off (decision 014). */
+    support: "Support",
   },
   workspace: {
     navLabel: "Workspace navigation",
@@ -191,6 +204,7 @@ export const common = {
   serviceType: {
     imei: "IMEI check",
     server: "Server credits",
+    rent: "Rent",
     remote: "Remote activation",
     file: "File service",
   },

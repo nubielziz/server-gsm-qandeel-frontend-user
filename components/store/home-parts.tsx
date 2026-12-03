@@ -206,15 +206,18 @@ type Banner = {
   href: string;
 };
 
-/** Three banners to the other parts of the site: merchants, help center, support. */
-export function DestinationBanners({ t }: { t: Home["explore"] }) {
+/**
+ * Three banners to the other parts of the site: merchants, help center, support. With the Help Center switched off
+ * (`helpCenter` false, decision 014) the help banner is left out and the two others share the row.
+ */
+export function DestinationBanners({ t, helpCenter = true }: { t: Home["explore"]; helpCenter?: boolean }) {
   const banners: Banner[] = [
     { key: "merchants", tone: "inverse", file: "home-merchants.jpg", icon: Store, href: sitePath("/become-a-merchant") },
-    { key: "help", tone: "light", file: "home-help.jpg", icon: LifeBuoy, href: sitePath("/help") },
+    ...(helpCenter ? [{ key: "help", tone: "light", file: "home-help.jpg", icon: LifeBuoy, href: sitePath("/help") } satisfies Banner] : []),
     { key: "support", tone: "light", file: "home-support.jpg", icon: Headset, href: sitePath("/support") },
   ];
   return (
-    <ul className="reveal-grid grid gap-4 lg:grid-cols-3">
+    <ul className={cn("reveal-grid grid gap-4", banners.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
       {banners.map(({ key, tone, file, icon: Icon, href }) => {
         const m = t[key];
         const inverse = tone === "inverse";

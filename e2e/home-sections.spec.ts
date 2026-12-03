@@ -24,7 +24,8 @@ const TEXT = {
   removedFromRow: ["All services", "All categories"],
   openMenu: "Open menu",
   menu: "Menu",
-  navRow: ["IMEI services", "Server services", "File services", "Remote services", "My orders", "Help center", "Support"],
+  // The five service types: the server sends every type on show, and with none hidden (the default) that is all five (decision 015).
+  navRow: ["IMEI services", "Server services", "Rent services", "File services", "Remote services", "My orders", "Help center", "Support"],
 } as const;
 
 /** A row of the home sections holds this many cards at most. */

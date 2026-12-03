@@ -34,6 +34,7 @@ import {
   parseSort,
   searchesEngine,
   sortsFor,
+  typesOnShow,
   type FacetKey,
   type ListInput,
   type ListSort,
@@ -48,6 +49,7 @@ import { store } from "@/lib/i18n/messages/store";
 import { resultsHref } from "@/lib/search/options";
 import { popularSearches } from "@/lib/search/popular";
 import { sitePath } from "@/lib/site-path";
+import { getShopSettings } from "@/lib/store/read-shop-settings";
 import { ActiveFilters, type FilterChip } from "./active-filters";
 import { serviceCardLabels } from "./card-labels";
 import { LazyListFilters, ListFilters, type FilterGroup, type ListFiltersProps } from "./list-filters";
@@ -112,7 +114,7 @@ function clamp(n: number, bounds: { min: number; max: number }): number {
 /** Reads the URL, the API and the catalog and prepares everything the list shows (and `catalogSize`, 0 for an empty catalog). */
 export async function loadServiceList(searchParams: Promise<SearchParams>, config: ServiceListConfig) {
   const params = await searchParams;
-  const currency = await getCurrency();
+  const [currency, shop] = await Promise.all([getCurrency(), getShopSettings()]);
   const t = store;
   const c = common;
   const s = searchMessages;
@@ -149,7 +151,8 @@ export async function loadServiceList(searchParams: Promise<SearchParams>, confi
   const group = (key: FacetKey, title: string): FilterGroup => ({
     name: key,
     label: title,
-    options: list.options[key].map((option) => ({
+    // The type filter offers only the types on show (decision 015); the other filters offer every option.
+    options: (key === "type" ? typesOnShow(list.options.type, shop.serviceTypes) : list.options[key]).map((option) => ({
       value: option.value,
       label: label(key, option.value),
       count: counted(option.count),

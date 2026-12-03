@@ -92,3 +92,22 @@ describe("the latest orders", () => {
     }
   });
 });
+
+describe("the help card (decision 014)", () => {
+  it("leads to the help center while it is on (the default)", () => {
+    for (const html of [renderToStaticMarkup(<HelpCard t={merchant} />), renderToStaticMarkup(<HelpCard t={merchant} helpCenter />)]) {
+      expect(hrefs(html)).toEqual(["/en/help"]);
+      expect(html).toContain("Open help center");
+      expect(html).toContain("Read the help center for guides");
+    }
+  });
+
+  it("speaks of the support team only, and leads to Support, while the help center is off", () => {
+    const html = renderToStaticMarkup(<HelpCard t={merchant} helpCenter={false} />);
+    expect(hrefs(html)).toEqual(["/en/support"]);
+    expect(html).toContain("Contact support");
+    expect(html).toContain("Contact the support team and we will help you.");
+    expect(html).not.toContain("help center");
+    expect(html).not.toContain("Help center");
+  });
+});

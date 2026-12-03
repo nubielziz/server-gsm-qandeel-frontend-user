@@ -4,7 +4,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const request = vi.hoisted(() => ({ account: vi.fn(), get: vi.fn(), list: vi.fn() }));
+const request = vi.hoisted(() => ({ account: vi.fn(), get: vi.fn(), list: vi.fn(), helpCenter: true }));
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ has: () => false }) }));
 vi.mock("next/navigation", () => ({
@@ -21,6 +21,10 @@ vi.mock("@/lib/api/session", () => ({
   signInPath: (next?: string) => `/en/sign-in?next=${next ?? ""}`,
 }));
 vi.mock("@/lib/api/server", () => ({ apiSessionGet: request.get, apiSessionList: request.list }));
+// The Help Center switch (decision 014) comes from the cached public config: here a flag the tests set.
+vi.mock("@/lib/store/read-shop-settings", () => ({
+  getShopSettings: async () => ({ helpCenter: request.helpCenter, serviceTypes: [], contact: null }),
+}));
 
 import { ApiError } from "@/lib/api/errors";
 import type { AccountMe, CustomerOrder, MerchantDashboard } from "@/lib/api/types";
@@ -76,6 +80,7 @@ beforeEach(() => {
   request.account.mockReset();
   request.get.mockReset();
   request.list.mockReset();
+  request.helpCenter = true;
 });
 
 describe("AccountOverview (which body)", () => {
@@ -122,6 +127,16 @@ describe("RetailOverview", () => {
     expect(html).toContain("My orders");
   });
 
+  it("with the Help Center off, the last quick link leads to Support and none leads to the help center (decision 014)", async () => {
+    request.helpCenter = false;
+    request.list.mockResolvedValue({ data: [], total: 0 });
+    const html = renderToStaticMarkup(await RetailOverview({ me: account("retail") }));
+    expect(html).not.toContain('href="/en/help"');
+    expect(html).not.toContain("Help center");
+    expect(html.match(/href="\/en\/support"/g)).toHaveLength(2);
+    for (const href of ["/en/services", "/en/account/orders"]) expect(html, href).toContain(`href="${href}"`);
+  });
+
   it("greets by name with the rank beside it, and shows the profile and the preferences", async () => {
     request.list.mockResolvedValue({ data: [], total: 0 });
     const html = renderToStaticMarkup(await RetailOverview({ me: account("retail") }));
@@ -158,6 +173,19 @@ describe("MerchantOverview", () => {
     expect(request.list).not.toHaveBeenCalled();
     expect(html).toContain("$13.00");
     expect(html).toContain('href="/en/account/wallet/add-funds"');
+  });
+
+  it("ends with the help card: the help center while it is on, Support while it is off (decision 014)", async () => {
+    request.get.mockResolvedValue(dashboard);
+    const on = renderToStaticMarkup(await MerchantOverview({ me: account("merchant") }));
+    expect(on).toContain('href="/en/help"');
+    expect(on).toContain("Open help center");
+    request.helpCenter = false;
+    const off = renderToStaticMarkup(await MerchantOverview({ me: account("merchant") }));
+    expect(off).not.toContain("/en/help");
+    expect(off).not.toContain("help center");
+    expect(off).toContain('href="/en/support"');
+    expect(off).toContain("Contact support");
   });
 
   it("greets by name with the rank beside it and offers a new order in the shop (decision 003)", async () => {

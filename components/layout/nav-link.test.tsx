@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
 
 import { NavLink } from "./nav-link";
 
-const TYPES = ["imei", "server", "file", "remote"] as const;
+const TYPES = ["imei", "server", "rent", "file", "remote"] as const;
 
 /** The header's catalog links and "My orders", as the nav row renders them. */
 function links() {
@@ -43,9 +43,10 @@ describe("NavLink with a rule on a query parameter", () => {
     url.search = "";
   });
 
-  it("marks exactly one link of the catalog's five", () => {
+  it("marks exactly one link of the catalog's six", () => {
     expect(marked("/en/services", "")).toEqual(["All"]);
     expect(marked("/en/services", "type=imei")).toEqual(["imei"]);
+    expect(marked("/en/services", "type=rent")).toEqual(["rent"]);
     expect(marked("/en/services", "type=remote")).toEqual(["remote"]);
     expect(marked("/en/services", "type=imei&type=server")).toEqual(["All"]);
     expect(marked("/en/services/some-service", "type=imei")).toEqual(["All"]);

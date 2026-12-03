@@ -32,6 +32,7 @@ RGB lighting, coloured smoke, colour cast, text, letters, numbers, logo, brand m
 | `service-server.jpg` | 1200 × 900 | Art for server / credits services |
 | `service-remote.jpg` | 1200 × 900 | Art for remote / tool-activation services |
 | `service-file.jpg` | 1200 × 900 | Art for file services (firmware, unlock files) |
+| `service-rent.jpg` | 1200 × 900 | Art for rent services (optional: until the file exists a card shows a timer icon on a plain tile) |
 | `og-default.jpg` | 1200 × 630 | Preview image when a page is shared on social media |
 | `app/favicon.ico` (NOT in public/images), with `app/icon.png` and `app/apple-icon.png` | ICO with 16, 32 and 48 px; 192 × 192; 180 × 180 | Browser tab icon and the touch icon: the IMEI-HUB mark on a square, made from the owner's logo (docs/LOGOS.md) |
 | `brands/<name>.png`, `carriers/<name>.png` | transparent PNG, ~96 px high, cropped to the logo | Brand and carrier logos on tiles, cards and the service page. 86 are in place; how to add one, naming, sources and trademarks: `docs/LOGOS.md` (then run `npm run logos`) |
@@ -125,6 +126,10 @@ glass camera island in the top-left corner holding three large lenses in a verti
 flash and a laser-focus sensor beside it; S Pen silo in the bottom edge; no logo or wordmark) in Black whose screen
 shows a black-and-white abstract wave wallpaper, three-quarter top view, soft shadow, seamless light-grey background
 (`#ededef`).
+
+### service-rent.jpg
+Light-grey studio render of the same black rack server unit as `service-server.jpg`, with a slim black analogue timer standing
+beside it, three-quarter view, soft shadow, clean seamless light background. No text, no logos.
 
 ### service-file.jpg
 4:3. Light-grey studio render: a Samsung Galaxy S26 Ultra (a tall 6.9-inch slab phone: flat display with thin even

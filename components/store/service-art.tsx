@@ -5,7 +5,7 @@
 // proportions). Never draws artwork.
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { Cable, FileArchive, Server, Smartphone, type LucideIcon } from "lucide-react";
+import { Cable, FileArchive, Server, Smartphone, Timer, type LucideIcon } from "lucide-react";
 import { ImageSlot } from "@/components/ui/image-slot";
 import { logoSize, siteImage } from "@/lib/site-images";
 import type { ServiceType } from "@/lib/api/types";
@@ -15,6 +15,8 @@ import { logoCandidates, servicePicture, type LogoFolder } from "@/lib/logo-name
 export const serviceTypeIcons: Record<ServiceType, LucideIcon> = {
   imei: Smartphone,
   server: Server,
+  // A rent service is a server service for a period of time (decision 015): a timer says it.
+  rent: Timer,
   remote: Cable,
   file: FileArchive,
 };

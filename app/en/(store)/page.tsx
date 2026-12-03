@@ -44,6 +44,7 @@ import { plural } from "@/lib/i18n/define";
 import { common } from "@/lib/i18n/messages/common";
 import { store, type StoreMessages } from "@/lib/i18n/messages/store";
 import { sitePath } from "@/lib/site-path";
+import { getShopSettings } from "@/lib/store/read-shop-settings";
 
 /** The featured cards. `reveal-grid`: below the fold they fade and rise in as they scroll into view (globals.css). */
 const GRID = "reveal-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-4";
@@ -91,12 +92,18 @@ export default function HomePage(props: PageProps<"/en">) {
         </Suspense>
 
         <Section reveal headingId="home-explore" title={t.home.explore.title}>
-          <DestinationBanners t={t.home.explore} />
+          <Destinations />
         </Section>
       </Container>
       <WhatsAppFloat />
     </PageTransition>
   );
+}
+
+/** The banners to the rest of the site; the Help Center's banner shows only while the Help Center is on (decision 014; cached config). */
+async function Destinations() {
+  const shop = await getShopSettings();
+  return <DestinationBanners t={store.home.explore} helpCenter={shop.helpCenter} />;
 }
 
 /** "View all": the whole catalog, or in the sort of the section that links ("Best sellers" → `?sort=popular`). */
