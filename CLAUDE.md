@@ -93,12 +93,14 @@ Mailpit http://localhost:8025); the owner's API on :3000 and its data are never 
   `<select name>` for the value, the options and autofill; the button (`role="combobox"`) is what a person and a test use
   (e2e: `countryField`, `chooseCountry`). Calling codes are data (`lib/phone/dial-data.ts`, read through `lib/phone/dial.ts`): the
   site names a number's country and writes a code, it never judges a number, and a phone box that holds only a code is an empty phone.
-- **Services page (2026-12-04, decision 020):** `/en/services` has no filter sidebar, phone drawer or sort control: a search box and a Categories
+- **Services page (2026-12-04, decisions 020 and 021):** `/en/services` has no filter sidebar, phone drawer or sort control: a search box and a Categories
   menu (`SearchSelect`, `components/ui/search-select.tsx`, a generic searchable select built like `CountrySelect`; its texts are props), the chips
-  of the filters a link carries (stock, type, brand, carrier, country, price, sort: they work from the URL only), and the services under a panel per
-  group in the staff's order (`_sort=group`, `lib/catalog-groups.ts`; an explicit sort or a text search is one flat panel). A row is
-  `components/store/service-row.tsx`; a page holds 100 services (48 of a search). `listStoreServices` rereads once without a sort when an older
-  backend answers 422 to `group` (remove it once backend decision 090 is out everywhere). e2e: `categoryField`, `chooseCategory`, `openMenu`.
+  of the filters a link carries (stock, type, brand, carrier, country, price, sort: they work from the URL only), and the services under a header bar
+  per group in the staff's order (`_sort=group`, `lib/catalog-groups.ts`; an explicit sort or a text search is one flat grid, each card naming its group).
+  **A service is always a card** (`ServiceCard`, in the grid `SERVICE_GRID` of `components/store/service-groups.tsx`: 1, 2, 3, 4 a row), never a line
+  of a list: the owner rejected the rows of decision 020 the day they shipped. A page holds 100 services (48 of a search). `listStoreServices` rereads
+  once without a sort when an older backend answers 422 to `group` (remove it once backend decision 090 is out everywhere). e2e: `categoryField`,
+  `chooseCategory`, `openMenu`.
 - **Sign-in panel (2026-11-28):** the shop header's "Sign in" opens `SignInPopover` (`components/auth`), which loads
   `SignInSteps` (`sign-in-flow.tsx`, `embedded`) on the first opening; a finished sign-in closes it and refreshes the route.
   Phones and the checkout header keep a plain link to the sign-in page, which draws the same steps (`SignInFlow`).

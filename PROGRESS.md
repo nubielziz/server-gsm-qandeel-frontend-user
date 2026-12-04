@@ -866,3 +866,18 @@ featured collections code and its tests; `e2e/home-sections.spec.ts` looks for t
 `e2e/store.spec.ts` is the home tests of decision 019 and the catalog tests of this one (the price slider's test went with the slider). A group's header carries the accent
 bar of a section title and a blue "View group" link (decision 018). The lead looked at the page on a desktop and a phone, in both themes, against the isolated demo API:
 the group panels in the staff's order with the new sort, the flat list when the API refuses the sort (an API of before decision 090), and the menu (open, search, choose).
+
+## The services page: cards under the groups, not one line per service (2026-12-04, owner's request; `docs/decisions/021-services-page-cards-under-groups.md`)
+
+The owner saw the rows of decision 020 and said: "the design is like a row per service, I don't want that, I want cards." **Done.** `/en/services` draws the full service
+card (`ServiceCard`) again. A group is a `<section>` named by the group: a header bar across the page (the name as an `h2` with the accent bar, the type tag, "View group")
+and under it the group's cards in a grid (`SERVICE_GRID` in `service-groups.tsx`: 1 a row on a phone, 2 from `sm`, 3 from `lg`, 4 from `xl`; a `reveal-grid`). The header is
+no longer the top of a panel that boxes the group. An explicit sort or a text search is one grid with no headers, each card naming its group in a muted line above the title
+(`showGroup` of `ServiceCard`). The first card of the first page preloads its picture. `GroupedRows` and `FlatRows` are `GroupedServices` and `FlatServices`;
+`service-row.tsx` and its test are deleted; the list's skeleton is a header bar over a row of card skeletons, twice. Everything else of decision 020 holds (the menu, the
+chips, the `group` sort, 100 a page, the 422 retry).
+**Tests.** `service-groups.test.tsx` rewritten (cards in a grid under each header, no list of lines, the preload, the flat grid), `service-card.test.ts` gains the group
+line, `e2e/catalog-filters.spec.ts` gains "a group's services are cards side by side, not one line each" (the other tests read `article`, `h2`, `h3` and the group's region,
+so they hold for cards). **Run by the lead:** `npm run typecheck`, `npm run lint`, the unit suite, and against a demo API (a fresh seed on the memory-backed Postgres, the
+shop's dev server on :5177) the list tests of `catalog-filters.spec.ts` on a desktop and a phone: 28 passed, 2 skipped by design (desktop-only). The lead looked at the page
+in both themes, on a phone, sorted, searched and narrowed to one group.

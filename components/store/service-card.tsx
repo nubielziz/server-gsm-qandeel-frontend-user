@@ -6,6 +6,8 @@
 // straight to checkout. The title always keeps room for two lines, so the pills of a row line up; the pills wrap; the
 // footer sits at the bottom of the card, so the cards of a row (stretched to one height by their grid) end on one line.
 // A skeleton has the same rows. The delivery time is the staff note or the minutes (lib/store/delivery.ts).
+// In a list that has no group headers (`showGroup`: the services page under an explicit sort or a text search, decision 021) the
+// big card names its group in one muted line above the title.
 // ServiceCardMini is the dense variant for side lists and the home list (mockup "New Arrivals", "All Products"). It is a
 // size container (`@container`): below 15rem of content (two cards side by side on a phone, the best sellers panel) its
 // title and price are smaller and the order link is the cart alone; wider, they grow and the link says "Order now". Below 9rem
@@ -60,6 +62,8 @@ export type ServiceCardProps = {
   priority?: boolean;
   /** The card's place in its list (0 first): the first PREFETCH_CARDS prefetch their page's and quick view's content. Left out: default prefetch. */
   index?: number;
+  /** Names the service's group above the title: for a list that has no group headers (an explicit sort, a search). ServiceCard only. */
+  showGroup?: boolean;
 };
 
 /** How many cards of a list prefetch their service page's and quick view's content (`prefetch={true}` on both links). */
@@ -185,7 +189,7 @@ function Facts({
   );
 }
 
-export function ServiceCard({ service, decimals, labels, priority, index }: ServiceCardProps) {
+export function ServiceCard({ service, decimals, labels, priority, index, showGroup }: ServiceCardProps) {
   const { href, orderHref } = links(service);
   const place = [service.network, service.country ? countryName(service.country) : ""].filter(Boolean).join(" · ");
   const time = deliveryTime(service).text;
@@ -201,7 +205,13 @@ export function ServiceCard({ service, decimals, labels, priority, index }: Serv
         />
         <QuickViewLink service={service} labels={labels} index={index} className="-me-2 self-start" />
       </div>
-      <h3 className="mt-4 min-h-[2lh] text-subheading font-bold text-ink">
+      {/* The group is typed by staff and may run either way (`bdi`); a long name is cut, the card keeps its rows. */}
+      {showGroup ? (
+        <p className="mt-4 min-w-0 truncate text-caption font-semibold text-ink-subtle">
+          <bdi>{service.category.name}</bdi>
+        </p>
+      ) : null}
+      <h3 className={cn(showGroup ? "mt-1" : "mt-4", "min-h-[2lh] text-subheading font-bold text-ink")}>
         <Link
           href={href}
           prefetch={cardPrefetch(index)}
@@ -289,7 +299,7 @@ const MINI_PRICE = "min-w-0 text-body font-bold text-ink @min-[15rem]:text-headi
  * The dense card: the identity row (picture, brand, type, quick view), a 2-line title, the delivery time and "In stock" as
  * pills, the price and the order link (the cart alone in a narrow card, "Order now" from 15rem of content up).
  */
-export function ServiceCardMini({ service, decimals, labels, index }: Omit<ServiceCardProps, "priority">) {
+export function ServiceCardMini({ service, decimals, labels, index }: Omit<ServiceCardProps, "priority" | "showGroup">) {
   const { href, orderHref } = links(service);
   const time = deliveryTime(service).text;
   return (

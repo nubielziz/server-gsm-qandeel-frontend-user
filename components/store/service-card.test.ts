@@ -34,6 +34,7 @@ describe("the card layout (the owner's design A, 2026-11-24)", () => {
     availability: "in_stock",
     etaText: "",
     deliveryMinutes: 1440,
+    category: { id: 4, slug: "4-carrier-unlocks", name: "Carrier unlocks" },
     price: { currency: "USD", net: "0.7400", gross: "0.7400" },
   };
   const mini = (fields: Record<string, unknown> = {}) =>
@@ -62,5 +63,14 @@ describe("the card layout (the owner's design A, 2026-11-24)", () => {
   it("the big card adds the carrier and country as a pill", () => {
     const html = renderToStaticMarkup(createElement(ServiceCard, { service: service as never, decimals: 2, labels }));
     expect(html).toMatch(/T-Mobile · [^<]+/);
+  });
+
+  it("the big card names its group above the title only where the list has no group headers (decision 021)", () => {
+    const big = (props: Record<string, unknown> = {}) =>
+      renderToStaticMarkup(createElement(ServiceCard, { service: service as never, decimals: 2, labels, ...props }));
+    expect(big()).not.toContain("Carrier unlocks");
+    expect(big({ showGroup: true })).toMatch(/<p[^>]*><bdi>Carrier unlocks<\/bdi><\/p><h3/);
+    // The dense card never names it.
+    expect(mini()).not.toContain("Carrier unlocks");
   });
 });

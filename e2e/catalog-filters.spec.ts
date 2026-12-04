@@ -1,7 +1,7 @@
-// The services page (plan F12, decision 020): the whole width holds the services, under a panel per group in the staff's order
-// (the API's `_sort=group`), with a search box and a Categories menu to its right. There is no filter sidebar and no sort control:
-// stock, type, brand, carrier, country, price and sort still arrive by link and show as chips; an explicit sort or a text search shows
-// one flat panel. Real browser → Next → the isolated demo backend (:3100), which must know the `group` sort (backend decision 090).
+// The services page (plan F12, decisions 020 and 021): the whole width holds the services, as cards under a header per group in the
+// staff's order (the API's `_sort=group`), with a search box and a Categories menu to its right. There is no filter sidebar and no sort
+// control: stock, type, brand, carrier, country, price and sort still arrive by link and show as chips; an explicit sort or a text search
+// shows one flat grid of cards. A "panel" below is a group's region (its header and its cards); a "row" is a service's card. Real browser → Next → the isolated demo backend (:3100), which must know the `group` sort (backend decision 090).
 // The tests read the same API through the site's own rewrite (`/store/v1/*`) and compare, so they follow the demo data instead of
 // repeating it.
 import { type APIRequestContext, type Page } from "@playwright/test";
@@ -125,7 +125,28 @@ test.describe("the services under their groups", () => {
     await expect(page.getByText(servicesText(api.total), { exact: true }).first()).toBeVisible();
   });
 
-  test("a row has the title as a link, the delivery time, the price and the order and quick view links", async ({ page }) => {
+  test("a group's services are cards side by side, not one line each (decision 021)", async ({ page, request, isMobile }) => {
+    test.skip(isMobile, "a phone shows one card a row");
+    const api = await apiServices(request, `_sort=group&_order=asc&_start=0&_end=${PAGE_SIZE}`);
+    // The first group of the page that holds two services or more.
+    const name = runsOf(api.rows).find((group) => api.rows.filter((row) => row.category.name === group).length >= 2);
+    test.skip(!name, "the demo catalog has no group with two services on the first page");
+    await page.goto("/en/services");
+    const panel = mainOf(page).getByRole("region", { name, exact: true }).first();
+    const cards = panel.getByRole("article");
+    await expect(cards.first()).toBeVisible();
+    const [whole, first, second] = [await panel.boundingBox(), await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
+    // Two cards share a line: the second starts beside the first, at the same height, and no card is as wide as the group.
+    expect(Math.abs(second!.y - first!.y)).toBeLessThan(4);
+    expect(second!.x).toBeGreaterThan(first!.x + first!.width - 1);
+    expect(first!.width).toBeLessThan(whole!.width / 2);
+    // The group's header sits above its cards and is as wide as the group.
+    const header = await panel.getByRole("heading", { level: 2 }).locator("xpath=..").boundingBox();
+    expect(header!.y + header!.height).toBeLessThanOrEqual(first!.y);
+    expect(header!.width).toBeGreaterThan(whole!.width - 2);
+  });
+
+  test("a card has the title as a link, the delivery time, the price and the order and quick view links", async ({ page }) => {
     await page.goto("/en/services");
     const row = page.getByRole("article").first();
     await expect(row).toBeVisible();
@@ -373,7 +394,7 @@ test.describe("availability", () => {
       await expect(page.getByText(servicesText(api.total), { exact: true }).first()).toBeVisible();
     }).toPass({ timeout: 90_000, intervals: [5_000] });
     await expect(page.getByRole("link", { name: "Remove filter: In stock only" })).toBeVisible();
-    // Each stocked row says so with the card's badge.
+    // Each stocked service says so with the card's badge.
     await expect(page.getByRole("article").first().getByText("In stock", { exact: true })).toBeVisible();
   });
 
@@ -433,7 +454,7 @@ test.describe("sorts", () => {
     });
   }
 
-  test("a flat list names each row's group under its title, and the sort chip brings the groups back", async ({ page }) => {
+  test("a flat list names each card's group above its title, and the sort chip brings the groups back", async ({ page }) => {
     await page.goto("/en/services?sort=title");
     const first = page.getByRole("article").first();
     await expect(first).toBeVisible();

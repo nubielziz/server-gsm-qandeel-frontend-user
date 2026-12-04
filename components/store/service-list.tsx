@@ -3,11 +3,12 @@
 // sidebar, no phone drawer and no sort control. The other filters and the sort still work, from the URL only (the header's type links,
 // the home page's best-seller and new-arrival links, the brand tiles), and each shows as a chip that removes it (the sort too:
 // "Sorted by: Best sellers").
-// In the default order (no text search, no sort named) the services come under their groups: one panel per group with the group's
-// name, its service type and a link to that group alone (service-groups.tsx `GroupedRows`). An explicit sort or a text search shows
-// one flat panel, each row with its group's name under the title (`FlatRows`). A row is service-row.tsx. A page holds 100 services (48
-// of a search); the page links stay below the list. The rows and their total come from the API, which filters, sorts and pages
-// (lib/catalog.ts `catalogList`).
+// In the default order (no text search, no sort named) the services come under their groups: one header bar per group with the group's
+// name, its service type and a link to that group alone, and under it the group's services as a grid of cards (service-groups.tsx
+// `GroupedServices`, decision 021). An explicit sort or a text search shows one grid with no group headers, each card with its group's
+// name above the title (`FlatServices`). A service is the full card of service-card.tsx. A page holds 100 services (48 of a search);
+// the page links stay below the list. The rows and their total come from the API, which filters, sorts and pages (lib/catalog.ts
+// `catalogList`).
 // Its state is the page URL (`?category=4-carrier-unlock&stock=1&type=imei&brand=Apple&brand=Samsung&max=20&sort=popular&page=2`):
 // it works without JavaScript and can be shared. It reads `searchParams` and the currency cookie, so render it inside <Suspense>.
 // Availability is only ever "in stock" or not: no stock level exists anywhere.
@@ -50,8 +51,8 @@ import { ActiveFilters, type FilterChip } from "./active-filters";
 import { serviceCardLabels } from "./card-labels";
 import { ListToolbar } from "./list-toolbar";
 import { allParams, firstParam, intParam, type SearchParams } from "./search-params";
-import { FlatRows, GroupedRows } from "./service-groups";
-import { ServiceRowSkeleton } from "./service-row";
+import { ServiceGridSkeleton } from "./service-card";
+import { FlatServices, GROUP_HEADER, GroupedServices, SERVICE_GRID } from "./service-groups";
 
 /** Services on a page of the list: the API's largest page. */
 export const LIST_PAGE_SIZE = MAX_PAGE_SIZE;
@@ -247,17 +248,24 @@ export function ServiceList({ data }: { data: ServiceListData }) {
 
       {list.rows.length > 0 ? (
         list.grouped ? (
-          <GroupedRows
+          <GroupedServices
             rows={list.rows}
             decimals={currency.decimals}
             labels={cardLabels}
+            priority={list.page === 1}
             categories={list.categories}
             common={c}
             viewGroup={{ link: t.catalog.viewGroup, label: t.catalog.viewGroupLabel }}
             groupHref={groupHref}
           />
         ) : (
-          <FlatRows rows={list.rows} decimals={currency.decimals} labels={cardLabels} heading={t.catalog.listHeading} />
+          <FlatServices
+            rows={list.rows}
+            decimals={currency.decimals}
+            labels={cardLabels}
+            priority={list.page === 1}
+            heading={t.catalog.listHeading}
+          />
         )
       ) : search ? (
         <Card>
@@ -313,7 +321,7 @@ export function ServiceList({ data }: { data: ServiceListData }) {
 }
 
 /**
- * What a search-engine page says above its rows: "Did you mean …?" (a link to the corrected search, the filters kept),
+ * What a search-engine page says above its cards: "Did you mean …?" (a link to the corrected search, the filters kept),
  * a quiet note while the database answers instead of the engine, and the note
  * that a price sort covers only the best 1000 matches.
  */
@@ -348,8 +356,8 @@ function SearchNotes({ data }: { data: ServiceListData }) {
   return notes.length > 0 ? <div className="grid gap-1.5">{notes}</div> : null;
 }
 
-/** The same layout while the list streams in: the toolbar, the count line and two group panels of rows. */
-export function ServiceListSkeleton({ groups = 2, rows = 4 }: { groups?: number; rows?: number }) {
+/** The same layout while the list streams in: the toolbar, the count line and two groups, each a header bar over a row of card skeletons. */
+export function ServiceListSkeleton({ groups = 2, cards = 4 }: { groups?: number; cards?: number }) {
   return (
     <div className="grid min-w-0 gap-4" aria-busy="true">
       <div aria-hidden="true" className="flex flex-wrap gap-x-4 gap-y-3">
@@ -359,21 +367,17 @@ export function ServiceListSkeleton({ groups = 2, rows = 4 }: { groups?: number;
       <div aria-hidden="true" className="text-small">
         <Skeleton className="h-[1lh] w-24" />
       </div>
-      <div aria-hidden="true" className="grid gap-5">
+      <div aria-hidden="true" className="grid gap-8">
         {Array.from({ length: groups }, (_, group) => (
-          <Card key={group} className="overflow-hidden">
-            <div className="flex items-center gap-3 border-b border-line bg-surface-muted px-4 py-3 md:px-5">
+          <div key={group} className="grid min-w-0 gap-4">
+            <div className={GROUP_HEADER}>
               <div className="text-subheading">
                 <Skeleton className="h-[1lh] w-40" />
               </div>
               <Skeleton className="h-[1.375rem] w-20 rounded-full" />
             </div>
-            <ul className="divide-y divide-line">
-              {Array.from({ length: rows }, (_, row) => (
-                <ServiceRowSkeleton key={row} />
-              ))}
-            </ul>
-          </Card>
+            <ServiceGridSkeleton count={cards} className={SERVICE_GRID} />
+          </div>
         ))}
       </div>
     </div>

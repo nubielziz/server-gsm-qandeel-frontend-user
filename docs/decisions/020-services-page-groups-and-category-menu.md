@@ -1,5 +1,8 @@
 # 020 The services page: the whole width, a Categories menu and the services under their groups
 
+> **Changed the same day by decision 021:** a service is a card in a grid under its group's header, not a line of a list. Points 7, 8 and 9
+> below describe the rows that decision 021 removed; the rest holds.
+
 **Context.** On 2026-12-04 the owner said about `/en/services`: "I want the left menu deleted completely, and the page widened so the whole page
 holds the services. What stays is the search box, plus a filter to the right of the search box in place of Sort by: a dropdown to choose
 Categories. I want the dropdown to feel like the inputs of the sign-up page and the number input. And on /en/services I want all the services
