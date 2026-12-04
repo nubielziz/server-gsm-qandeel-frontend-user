@@ -8,6 +8,8 @@
 // An old address (a retired Arabic page, decision 039) sends the reader on to the service's page, else to the list
 // (`resolveService`, plan 30 §7.1); it streams, so it is an instant redirect inside a 200 answer that is `noindex`.
 // An unknown slug is a 404.
+// Behind the page lies a field of small stars the visitor can touch (decision 023, `StarField`): the page where the order form is. No
+// blue glow here.
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -28,6 +30,7 @@ import { OwnBuy, OwnPriceBlock } from "@/components/store/own-price";
 import { ServiceArt } from "@/components/store/service-art";
 import { Accordion, PriceBlock, ServicePrice, serviceFacts, serviceStockHint } from "@/components/store/service-parts";
 import { serviceStaticParams } from "@/components/store/service-static-params";
+import { StarField } from "@/components/store/star-field";
 import { countryName } from "@/lib/countries";
 import { common } from "@/lib/i18n/messages/common";
 import { store } from "@/lib/i18n/messages/store";
@@ -65,11 +68,15 @@ export async function generateStaticParams() {
 export default function ServicePage(props: PageProps<"/en/services/[slug]">) {
   return (
     <PageTransition>
-      <Container className="py-8 lg:py-10">
-        <Suspense fallback={<ServiceSkeleton />}>
-          <ServiceContent params={props.params} />
-        </Suspense>
-      </Container>
+      {/* The star field (decision 023) fills this wrapper and sits behind the page; `relative isolate` is what it needs of its host. */}
+      <div className="relative isolate">
+        <StarField />
+        <Container className="py-8 lg:py-10">
+          <Suspense fallback={<ServiceSkeleton />}>
+            <ServiceContent params={props.params} />
+          </Suspense>
+        </Container>
+      </div>
     </PageTransition>
   );
 }

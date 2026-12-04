@@ -358,6 +358,12 @@
   /* The share of `accent` in the light blue glow behind a page (`glow-page` below). Low on purpose: grey text stands on it
      (scripts/check-contrast.mjs checks `page+pageglow`). The dark theme has its own, stronger share. */
   --glow-page: 5%;
+  /* The star field behind three pages ("Star field" below, decision 023): the colour of a star, of an accent star, and how strongly
+     they are drawn. In the light theme every star is a pale blue dot at half strength (a moving fill of light would lower the
+     contrast of the grey text). The dark theme has its own values. The canvas reads these three. */
+  --star: var(--color-accent);
+  --star-accent: var(--color-accent);
+  --star-strength: 0.5;
   /* The workspace's phone tab bar (components/layout/workspace-shell.tsx): its height above the safe area; the frame's
      bottom padding, the toasts and the scroll padding make room for it. */
   --ws-tabbar-h: 4rem;
@@ -383,6 +389,9 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --glow-page: 14%;
+  /* Soft white stars at full strength, one in three blue (`--star-accent` stays the accent from the light block). */
+  --star: var(--color-ink);
+  --star-strength: 1;
 
   --color-page: #0d0d0d;
   --color-surface: #1a1a19;
@@ -878,6 +887,35 @@
     :is(.reveal, .reveal-grid > *) :is(.reveal, .reveal-grid > *) {
       animation-name: none;
     }
+  }
+}
+
+/* ── Star field ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+   The interactive stars behind the home page, the services page and a service's page (decision 023; the leaf is
+   components/store/star-field.tsx, the drawing is star-field-run.ts). `.star-field` fills the page's wrapper (which must be
+   `position: relative` with `isolation: isolate`, as `glow-page` is) and sits behind its content. The canvas in it is one screen
+   tall and sticks to the top of the screen while the page scrolls under it, so a long page costs one screen of pixels, not the
+   whole page. `overflow: clip` cuts the canvas at the page's own box without making a scroll container (`hidden` would, and a
+   sticky canvas sticks only against the scroll container it is in). Decoration: it takes no input (the pointer goes through to
+   the page), and it is left out of print and of forced colours, where the canvas's colours would not follow the user's. The star colours
+   are the tokens `--star`, `--star-accent` and `--star-strength` ("Gutters" and the dark theme above), which the script reads. */
+.star-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+}
+.star-field > canvas {
+  position: sticky;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100vh;
+}
+@media print, (forced-colors: active) {
+  .star-field {
+    display: none;
   }
 }
 

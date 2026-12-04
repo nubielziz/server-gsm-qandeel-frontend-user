@@ -914,3 +914,29 @@ glow like the footer's on the home page and the services page, and a border arou
   API whose 11 listed services were copied to 66 (desktop and phone: 78 passed, 2 skipped by design), and a production build against the live catalog
   (`GSM_API_ORIGIN=https://imei-hub.com npm run build`, 148 pages) scrolled under `next start`: 24 cards, then 102 of 102, each once, six groups whole. The first
   HTML of the page went from 2.09 MB (100 cards) to 0.86 MB (24 cards).
+
+## A field of stars behind the home page, the services page and a service's page, which the visitor can touch (2026-12-04, owner's request; `docs/decisions/023-star-field-behind-three-pages.md`)
+
+The owner asked for a background "like a galaxy" the visitor can interact with, on "home page, page services and order page". **Done. The owner tried the local preview, asked for the
+ring that a click sent to be removed ("remove the light effect one click"), and then said to push; the ring is gone, with its code, constants and tests.**
+- **What it does.** A canvas of small stars sits behind each of the three pages. They drift slowly and twinkle, scrolling shifts them a little (parallax), and near the mouse (or a
+  finger held on the screen) they brighten, grow, lean toward it and join with thin lines. A bright star carries a soft glow. A click or a tap does nothing. It takes no input
+  (`aria-hidden`, `pointer-events: none`), stops when the tab is hidden or the canvas is off screen, is a still picture under reduced motion, and is hidden in print and under forced colours.
+- **How.** `StarField` (`components/store/star-field.tsx`, the one client leaf) is the first child of the page's wrapper; `star-field-model.ts` holds the pure rules (count, sky from a seed,
+  placement, twinkle, pointer reach and pull, lines, look, halo), `star-field-run.ts` the canvas, the colours read from CSS, the halo picture (built once per colour, stamped behind bright
+  stars), the listeners and the frame loop (full rate only while the pointer moved in the last 300 ms or is easing, or the page scrolled in the last 200 ms; 30 frames a second otherwise;
+  pixel ratio at most 2; one star for each 6,000 px squared, at most 220, and 80 on a touch screen). globals.css gains the tokens `--star`, `--star-accent`, `--star-strength` (light: pale blue
+  at half strength; dark: soft white at full strength, one star in three blue) and the "Star field" section (a sticky one-screen canvas cut by `overflow: clip`). The host must be
+  `position: relative` with `isolation: isolate`.
+- **Pages.** The home page and the services page: inside `glow-page`. The service's page (`/en/services/[slug]`): a `relative isolate` wrapper, no glow.
+- **My choices the owner may overrule** (decision 023): "the order page" is the service's page where the order form is; stars and not the glow there; pale blue dots at half strength in the
+  light theme; a fixed seed (the same sky every visit); fewer stars on a touch screen.
+- **Tests.** Unit: `star-field-model.test.ts` (written with the model's constants; the halo included), `star-field.test.tsx`. e2e: `e2e/star-field.spec.ts` (each page: canvas attached, moving,
+  at least 24 stars, painted; `aria-hidden` and `pointer-events: none`, no page error; reduced motion is still and painted; a click on the first card's title still opens the service).
+- **Who did what.** The lead designed it and tuned the look by eye in a browser (more and bigger stars, the soft glow, stronger lines); a Sonnet agent wrote the code, the
+  tests and the documents from the lead's specification; an Opus agent reviewed it and found no defect in the loop, the listeners or the CSS. Changed after the review: the moving
+  sky is laid out on the screen so the stars keep one speed where the canvas is not stuck; a finger that stays after another lifts keeps the pointer; the canvas is sized again
+  when only the pixel ratio changes; a frame with no pointer does no pointer work; the browser tests now prove that the loop runs and that reduced motion is still.
+- **Run by the lead.** `npm run typecheck`, `npm run lint` (104 contrast pairs), the unit suite (211 files, 2366 tests), `e2e/star-field.spec.ts` and
+  `e2e/catalog-filters.spec.ts` against the demo API on a desktop and a phone (94 passed, 2 skipped by design), and a production build against the live catalog
+  (`GSM_API_ORIGIN=https://imei-hub.com npm run build`, 148 pages) opened under `next start`: 214 stars on a 1440 x 900 screen, the canvas sticks, the feed still loads 102 of 102.

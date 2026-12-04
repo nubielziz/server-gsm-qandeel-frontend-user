@@ -3,7 +3,7 @@
 // bordered section per group (an explicit sort or a text search shows one flat grid). The list is a feed: 24 services arrive with the
 // page and the next 24 each time the visitor scrolls near the end (the page links stay in the server's HTML, for a crawler). No
 // filter sidebar, no sort control. The API filters, sorts and pages the rows. A light blue wave of light lies behind the top of the
-// page (`glow-page`).
+// page (`glow-page`), with a field of small stars the visitor can touch (decision 023, `StarField`).
 // The page shell is static; everything that depends on the URL (`searchParams`) or on the visitor's currency cookie
 // streams in behind one <Suspense>. A search (`?q=`) is not for search engines (backend plan 29 §7, owner question 16):
 // its metadata says `noindex` (robots.txt disallows it too); the catalog and its filter pages stay indexable. The
@@ -19,6 +19,7 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ServiceList, ServiceListSkeleton, loadServiceList } from "@/components/store/service-list";
+import { StarField } from "@/components/store/star-field";
 import { store } from "@/lib/i18n/messages/store";
 import { sitePath } from "@/lib/site-path";
 
@@ -39,8 +40,9 @@ export default function ServicesPage(props: PageProps<"/en/services">) {
   const t = store;
   return (
     <PageTransition>
-      {/* The light blue wave of light behind the top of the page (decision 022, globals.css `glow-page`). */}
+      {/* The light blue wave of light behind the top of the page (decision 022, globals.css `glow-page`) and the star field (decision 023). */}
       <div className="glow-page">
+        <StarField />
         <Container width="wide" className="py-8 lg:py-10">
           <PageHeader
             eyebrow={

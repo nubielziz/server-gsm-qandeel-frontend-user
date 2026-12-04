@@ -108,6 +108,13 @@ Mailpit http://localhost:8025); the owner's API on :3000 and its data are never 
   from the feed's script. `glow-page` (the light blue wave behind the home page and this page) takes its strength from `--glow-page`, which the
   contrast check reads. `listStoreServices` rereads once without a sort when an older backend answers 422 to `group` (remove it once backend decision
   090 is out everywhere). e2e: `categoryField`, `chooseCategory`, `openMenu`.
+- **Star field (2026-12-04, decision 023):** the home page, the services page and a service's page (`/en/services/[slug]`) have a field of small stars behind
+  them that the visitor can touch: `StarField` (`components/store/star-field.tsx`, the one `"use client"` leaf) is the first child of the page's wrapper;
+  `star-field-model.ts` holds the pure rules, `star-field-run.ts` the canvas, the listeners and the frame loop. Its colours are the tokens `--star`,
+  `--star-accent` and `--star-strength` (globals.css, one value per theme; never a colour or a `dark:` in the field's files). The **host must be
+  `position: relative` with `isolation: isolate`** (`glow-page` is; anything else takes `relative isolate`). It is decoration only (`aria-hidden`,
+  `pointer-events: none`), still under reduced motion, hidden in print; a click or a tap does nothing (a ring that a click sent was removed on the owner's word).
+  Do not put it on a page without a decision.
 - **Sign-in panel (2026-11-28):** the shop header's "Sign in" opens `SignInPopover` (`components/auth`), which loads
   `SignInSteps` (`sign-in-flow.tsx`, `embedded`) on the first opening; a finished sign-in closes it and refreshes the route.
   Phones and the checkout header keep a plain link to the sign-in page, which draws the same steps (`SignInFlow`).
