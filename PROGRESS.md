@@ -940,3 +940,19 @@ ring that a click sent to be removed ("remove the light effect one click"), and 
 - **Run by the lead.** `npm run typecheck`, `npm run lint` (104 contrast pairs), the unit suite (211 files, 2366 tests), `e2e/star-field.spec.ts` and
   `e2e/catalog-filters.spec.ts` against the demo API on a desktop and a phone (94 passed, 2 skipped by design), and a production build against the live catalog
   (`GSM_API_ORIGIN=https://imei-hub.com npm run build`, 148 pages) opened under `next start`: 214 stars on a 1440 x 900 screen, the canvas sticks, the feed still loads 102 of 102.
+
+## On a service type's page the Categories menu lists that type's groups only (2026-12-04, owner's request; `docs/decisions/024-categories-menu-follows-the-service-type.md`)
+
+The owner: "the issue is in the filter All categories: when I open the IMEI services page I can see the categories that have a connection with the Server
+services page. Fix it and push it." **Done.**
+
+- **What changed.** `/en/services?type=imei` (the header's "IMEI services" link, and the same for every type) listed every group of the shop in its
+  Categories menu. The menu now lists the groups of the types the URL names (`menuCategories`, `lib/catalog-facets.ts`, used by `loadServiceList`); with no
+  type it lists every group as before. A chosen group always stays in the menu, even one of another type that a link names. No request was added: every
+  category of `GET /store/v1/categories` already carries its `type`.
+- **Not changed.** The chips, the search, the groups' panels, the feed, and the phone drawer's own list of categories (site-wide).
+- **Run by the lead.** `npm run typecheck`, `npm run lint` (104 contrast pairs), the unit suite (211 files, 2371 tests), and the Categories menu's browser
+  tests on a desktop and a phone against the demo API, whose throwaway database was given a second listed service type by SQL for the run (the demo seed
+  lists IMEI services only, so the new browser test skips itself on it): 20 passed after one rerun (the first page load of the dev server timed one older
+  test out once; it passes alone). A production build against the live catalog (`GSM_API_ORIGIN=https://imei-hub.com npm run build`), which today has 4
+  IMEI groups and 2 server groups with a service.

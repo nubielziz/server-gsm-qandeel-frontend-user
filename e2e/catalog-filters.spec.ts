@@ -10,7 +10,7 @@ import { type APIRequestContext, type Locator, type Page } from "@playwright/tes
 import { expect, test } from "./fixtures";
 import { categoryField, chooseCategory, fixtures, openMenu } from "./helpers";
 
-type ApiCategory = { id: number; slug: string; name: string; serviceCount: number };
+type ApiCategory = { id: number; slug: string; name: string; type: string; serviceCount: number };
 type ApiService = { slug: string; title: string; price: { gross: string }; category: { id: number; slug: string; name: string } };
 
 /** A page of the list, and a batch of the feed: what the page arrives with, and what each scroll to the end adds. */
@@ -409,6 +409,28 @@ test.describe("the Categories menu", () => {
     await expect(list.getByRole("option").nth(1)).toContainText(first.serviceCount.toLocaleString("en-US"));
     await page.keyboard.press("Escape");
     await expect(field).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("on a service type's page the menu lists that type's groups only, and a choice keeps the type (decision 024)", async ({ page, request }) => {
+    const listed = (await apiCategories(request)).filter((category) => category.serviceCount > 0);
+    // A type some groups have and others do not.
+    const type = listed.find((category) => listed.some((other) => other.type !== category.type))?.type;
+    // The demo seed lists services of one type only: the test needs a catalog whose shop shows groups of two (the unit test covers the rule).
+    test.skip(!type, "this API's shop lists groups of one service type only");
+    const mine = listed.filter((category) => category.type === type);
+    const other = listed.find((category) => category.type !== type);
+    await page.goto(`/en/services?type=${type}`);
+    const field = categoryField(mainOf(page));
+    const list = await openMenu(field);
+    const names = await list.getByRole("option").evaluateAll((options) => options.map((option) => option.querySelector("bdi")?.textContent ?? ""));
+    expect(names).toEqual(["All categories", ...mine.map((category) => category.name)]);
+    await page.keyboard.press("Escape");
+    await chooseCategory(field, mine[0].name);
+    await expect(page).toHaveURL(new RegExp(`category=${mine[0].slug}`));
+    expect(new URL(page.url()).searchParams.getAll("type")).toEqual([type]);
+    // A link that names a group of another type: the menu still names it, so the visitor sees what narrows the list.
+    await page.goto(`/en/services?type=${type}&category=${other?.slug}`);
+    await expect(categoryField(mainOf(page))).toContainText(other?.name ?? "");
   });
 
   test("its search box narrows the options as you type, anywhere in a name, and says so when nothing matches", async ({ page, request }) => {

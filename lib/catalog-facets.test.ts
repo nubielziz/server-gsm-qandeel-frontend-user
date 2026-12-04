@@ -10,6 +10,7 @@ import {
   cleanText,
   defaultSort,
   listFilterArgs,
+  menuCategories,
   orderPriceRange,
   pageCount,
   parseSort,
@@ -129,6 +130,43 @@ describe("categories", () => {
     ]);
     expect(resolveCategories(["99"], CATEGORIES).entries[0]?.label).toBe("99");
     expect(resolveCategories(["99-x"], []).ids).toEqual([]);
+  });
+});
+
+describe("the Categories menu's groups (decision 024)", () => {
+  const groups = [
+    { id: 1, type: "imei", serviceCount: 5 },
+    { id: 2, type: "server", serviceCount: 3 },
+    { id: 3, type: "imei", serviceCount: 0 },
+    { id: 4, type: "remote", serviceCount: 2 },
+    { id: 5, type: "server", serviceCount: 0 },
+  ] as const;
+  const ids = (...args: Parameters<typeof menuCategories>) => menuCategories(...args).map((group) => group.id);
+  const none = new Set<number>();
+
+  it("lists every group that holds a service, in the API's order, while the list is narrowed to no type", () => {
+    expect(ids(groups, [], none)).toEqual([1, 2, 4]);
+  });
+
+  it("lists only the groups of the type the list is narrowed to: the IMEI page has no server group", () => {
+    expect(ids(groups, ["imei"], none)).toEqual([1]);
+    expect(ids(groups, ["server"], none)).toEqual([2]);
+    expect(ids(groups, ["file"], none)).toEqual([]);
+  });
+
+  it("lists the groups of every type a link names", () => {
+    expect(ids(groups, ["imei", "remote"], none)).toEqual([1, 4]);
+  });
+
+  it("always keeps a chosen group, of another type or empty, so the menu can name it", () => {
+    expect(ids(groups, ["imei"], new Set([2]))).toEqual([1, 2]);
+    expect(ids(groups, ["imei"], new Set([5]))).toEqual([1, 5]);
+    expect(ids(groups, [], new Set([3]))).toEqual([1, 2, 3, 4]);
+  });
+
+  it("returns the groups themselves, with everything they carry", () => {
+    const [first] = menuCategories([{ id: 9, type: "imei", serviceCount: 1, slug: "9-x", name: "X" }], ["imei"], none);
+    expect(first).toEqual({ id: 9, type: "imei", serviceCount: 1, slug: "9-x", name: "X" });
   });
 });
 

@@ -120,6 +120,25 @@ export function resolveCategories(raw: readonly string[], categories: readonly C
   return { entries, ids: entries.flatMap((entry) => (entry.known && entry.id !== null ? [entry.id] : [])) };
 }
 
+/**
+ * The groups the Categories menu lists, in the API's order: those that hold a service and, when the list is narrowed to service
+ * types (`?type=imei`, the header's type links), only the groups of those types. A group belongs to one type, so on the IMEI
+ * services page a group of server services would only ever lead to an empty list (decision 024). A chosen group is always
+ * listed, whatever its type or its count, so the menu can name it.
+ * @param categories the categories the API lists
+ * @param types the service types the list is narrowed to (none: every type)
+ * @param chosen the ids of the categories the URL names
+ */
+export function menuCategories<T extends Pick<StoreCategory, "id" | "type" | "serviceCount">>(
+  categories: readonly T[],
+  types: readonly string[],
+  chosen: ReadonlySet<number>,
+): T[] {
+  return categories.filter(
+    (category) => chosen.has(category.id) || (category.serviceCount > 0 && (types.length === 0 || types.includes(category.type))),
+  );
+}
+
 // ── Sorts
 
 /**

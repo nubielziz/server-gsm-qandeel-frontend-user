@@ -33,6 +33,7 @@ import {
   SERVICE_TYPES,
   cleanText,
   defaultSort,
+  menuCategories,
   parseSort,
   searchesEngine,
   type FacetKey,
@@ -155,20 +156,19 @@ export async function loadServiceList(searchParams: Promise<SearchParams>) {
   };
   if (state.sort) chip("sort", fmt(t.catalog.sortedBy, { sort: sortNames[sort] }), { sort: undefined });
 
-  // The Categories menu: "All categories", then every group the API lists (its order is the staff's order); a group with no service is
-  // left out unless it is the chosen one. The numbers are how many services each holds, or how many matches in a search; they are
-  // hidden while the database answers a search instead of the engine (it has no counts).
+  // The Categories menu: "All categories", then the groups the API lists (its order is the staff's order). A group with no service is
+  // left out, and so is a group of another service type while the list is narrowed to types (the IMEI services page lists the IMEI
+  // groups only, decision 024); the chosen group always stays. The numbers are how many services each holds, or how many matches in
+  // a search; they are hidden while the database answers a search instead of the engine (it has no counts).
   const known = list.categoryEntries.filter((entry) => entry.known);
-  const chosenIds = new Set(known.map((entry) => entry.id));
+  const chosenIds = new Set(known.flatMap((entry) => (entry.id === null ? [] : [entry.id])));
   const options: SearchSelectOption[] = [
     { value: "", label: t.catalog.allCategories },
-    ...list.categories
-      .filter((category) => category.serviceCount > 0 || chosenIds.has(category.id))
-      .map((category) => ({
-        value: category.slug,
-        label: category.name,
-        hint: list.counts ? formatNumber(category.serviceCount) : undefined,
-      })),
+    ...menuCategories(list.categories, filter.type, chosenIds).map((category) => ({
+      value: category.slug,
+      label: category.name,
+      hint: list.counts ? formatNumber(category.serviceCount) : undefined,
+    })),
   ];
   // The menu names one category; an old link with several shows "All categories", and the form carries them as hidden fields.
   const menuValue = known.length === 1 ? known[0].value : "";

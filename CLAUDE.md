@@ -95,8 +95,9 @@ Mailpit http://localhost:8025); the owner's API on :3000 and its data are never 
   `<select name>` for the value, the options and autofill; the button (`role="combobox"`) is what a person and a test use
   (e2e: `countryField`, `chooseCountry`). Calling codes are data (`lib/phone/dial-data.ts`, read through `lib/phone/dial.ts`): the
   site names a number's country and writes a code, it never judges a number, and a phone box that holds only a code is an empty phone.
-- **Services page (2026-12-04, decisions 020 to 022):** `/en/services` has no filter sidebar, phone drawer or sort control: a search box and a Categories
-  menu (`SearchSelect`, `components/ui/search-select.tsx`, a generic searchable select built like `CountrySelect`; its texts are props), the chips
+- **Services page (2026-12-04, decisions 020 to 022, 024):** `/en/services` has no filter sidebar, phone drawer or sort control: a search box and a Categories
+  menu (`SearchSelect`, `components/ui/search-select.tsx`, a generic searchable select built like `CountrySelect`; its texts are props; on a page
+  narrowed to service types, `?type=imei`, it lists the groups of those types only, `menuCategories`, decision 024), the chips
   of the filters a link carries (stock, type, brand, carrier, country, price, sort: they work from the URL only), and the services inside a bordered
   section per group in the staff's order (`_sort=group`, `lib/catalog-groups.ts`; an explicit sort or a text search is one flat grid, each card naming
   its group). **A service is always a card** (`ServiceCard`, in the grid `SERVICE_GRID` of `components/store/service-feed-view.tsx`: 1, 2, 3, 4 a row),
