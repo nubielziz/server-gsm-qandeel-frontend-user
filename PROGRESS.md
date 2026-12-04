@@ -881,3 +881,10 @@ line, `e2e/catalog-filters.spec.ts` gains "a group's services are cards side by 
 so they hold for cards). **Run by the lead:** `npm run typecheck`, `npm run lint`, the unit suite, and against a demo API (a fresh seed on the memory-backed Postgres, the
 shop's dev server on :5177) the list tests of `catalog-filters.spec.ts` on a desktop and a phone: 28 passed, 2 skipped by design (desktop-only). The lead looked at the page
 in both themes, on a phone, sorted, searched and narrowed to one group.
+**The deploy and a build fix (the same day).** The first push (`757818a`) passed GitHub's checks and failed on the server: the build prerenders the first 50 service
+pages, and one live service has a slug of 120 characters, which the API refuses to read (400, "exceeding the max param length": the backend's router takes 100 characters
+in a path while its slug rule allows 120). Nothing of the cards change caused it; the order of the catalog had put that service among the 50. `prerenderSlugs`
+(`components/store/resolve-service.ts`) now leaves out a slug longer than `API_SLUG_MAX` (100), with a test; the page of such a service still fails when it is opened, which
+is the backend's to fix (`docs/BACKEND-NEEDS.md`, "Open (2026-12-04)"). The lead built the shop against the live catalog (`GSM_API_ORIGIN=https://imei-hub.com npm run build`,
+148 pages) before pushing again.
+

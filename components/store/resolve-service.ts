@@ -19,12 +19,23 @@ export type ResolvedService =
   | { kind: "missing" };
 
 /**
+ * The longest slug the API can be asked for. Its router answers 400 ("exceeding the max param length") to a path parameter of
+ * more than 100 characters (Fastify's default `maxParamLength`), while a listing's slug may hold up to 120 (the backend's
+ * `SLUG_MAX_LENGTH`). Until the backend's router takes what its own rule allows, the page of such a service cannot be read.
+ */
+export const API_SLUG_MAX = 100;
+
+/**
  * The slugs of the service pages to prerender at build time: the featured services first, then the others (the API's
  * order inside each group), at most `max` (plan D20). Every other slug renders on demand.
+ * A slug longer than `API_SLUG_MAX` is left out: the API refuses to read it, and a page that fails while it is prerendered
+ * fails the whole build (one such service stopped the deploy of 2026-12-04). Its page still answers on demand, with whatever
+ * the API says then.
  */
 export function prerenderSlugs(rows: readonly { slug: string; isFeatured: boolean }[], max: number): string[] {
-  const featured = rows.filter((row) => row.isFeatured);
-  const others = rows.filter((row) => !row.isFeatured);
+  const readable = rows.filter((row) => row.slug.length <= API_SLUG_MAX);
+  const featured = readable.filter((row) => row.isFeatured);
+  const others = readable.filter((row) => !row.isFeatured);
   return [...featured, ...others].slice(0, Math.max(0, max)).map((row) => row.slug);
 }
 

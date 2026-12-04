@@ -9,7 +9,7 @@ vi.mock("@/lib/api/public", () => ({
   getLegacySlug: (...args: unknown[]) => getLegacySlug(...args),
 }));
 
-import { prerenderSlugs, resolveService } from "./resolve-service";
+import { API_SLUG_MAX, prerenderSlugs, resolveService } from "./resolve-service";
 
 /** The slice of a service page the resolver reads. */
 function page(fields: Partial<StoreServiceDetail> & { slug: string }): StoreServiceDetail {
@@ -96,5 +96,23 @@ describe("prerenderSlugs (plan D20: at most 50, featured first)", () => {
     expect(prerenderSlugs(rows.slice(0, 3), 50)).toEqual(["s0", "s1", "s2"]);
     expect(prerenderSlugs(rows, 0)).toEqual([]);
     expect(prerenderSlugs([], 50)).toEqual([]);
+  });
+
+  it("leaves out a slug the API cannot be asked for, featured or not: its page would fail the build", () => {
+    // The slug that stopped the deploy of 2026-12-04: 118 characters, more than the API's router takes in a path.
+    const long = "327-xiaomi-mi-account-lock-remove-latin-america-all-countries-ecuador-chile-brazil-ecuador-bolivia-el-salvador-dominican";
+    expect(API_SLUG_MAX).toBe(100);
+    expect(long.length).toBeGreaterThan(API_SLUG_MAX);
+    const edge = "a".repeat(API_SLUG_MAX);
+    const mixed = [
+      { slug: long, isFeatured: true },
+      { slug: "s0", isFeatured: false },
+      { slug: `${edge}b`, isFeatured: false },
+      { slug: edge, isFeatured: false },
+      { slug: "s1", isFeatured: true },
+    ];
+    expect(prerenderSlugs(mixed, 50)).toEqual(["s1", "s0", edge]);
+    // The cap counts the pages that are prerendered, not the ones left out.
+    expect(prerenderSlugs(mixed, 2)).toEqual(["s1", "s0"]);
   });
 });

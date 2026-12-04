@@ -173,3 +173,18 @@ The shop stopped calling these routes and reading these fields before the backen
 32. **Invoice kind `statement`.** The invoices filter offers `topup` and `manual` only and sends no other `kind`; a `?kind=statement`
     in an old address is ignored. Old rows keep their kind and the label "Statement" in the list. The backend may narrow the
     `kind` values of `GET /client/invoices`.
+
+## Open (2026-12-04): a service whose slug is longer than 100 characters cannot be read
+
+- **Seen:** the deploy of 2026-12-04 09:56 UTC failed while it prerendered a service page: `GET /store/v1/services/<slug>` answered 400
+  `BAD_REQUEST`, "'/store/v1/services/327-xiaomi-…' is exceeding the max param length". The live catalog held one such service that day
+  (a slug of 120 characters).
+- **Why:** the backend lets a listing's slug be up to 120 characters (`SLUG_MAX_LENGTH`, and the route's own check), but its HTTP router
+  (Fastify) refuses a path parameter longer than 100 (`maxParamLength`, default 100) before the route runs. So the list shows the service and
+  its page, quick view and checkout cannot read it.
+- **Suggested:** set the router's `maxParamLength` to at least the longest path parameter a route accepts (200 today), with a test that reads
+  a service by a slug of 120 characters.
+- **The storefront until then:** `prerenderSlugs` (`components/store/resolve-service.ts`, `API_SLUG_MAX = 100`) leaves such a slug out of the
+  pages built ahead, so a deploy no longer fails on it; the page itself still shows the error screen when it is opened. Once the backend is
+  changed nothing here has to change (the filter then only means such a page renders on demand).
+
