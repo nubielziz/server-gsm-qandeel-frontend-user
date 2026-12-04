@@ -891,7 +891,7 @@ is the backend's to fix (`docs/BACKEND-NEEDS.md`, "Open (2026-12-04)"). The lead
 ## The services page: a feed that loads as you scroll, the cards' entrance, a border around each group; a light blue glow behind the home page and the services page (2026-12-04, owner's request; `docs/decisions/022-services-feed-group-border-page-glow.md`)
 
 The owner asked, after the cards of decision 021: an animation as the cards load and show, loading more cards on scroll instead of all at once, a light blue wave
-glow like the footer's on the home page and the services page, and a border around each group. **Done, not pushed yet (the owner has not said push).**
+glow like the footer's on the home page and the services page, and a border around each group. **Done and live: pushed on the owner's word (`1e658c1`), on production since 2026-12-04 11:32 UTC; the lead scrolled the live page (24 cards, then 102 of 102, each once).**
 - **Feed.** `/en/services` arrives with 24 services (`FEED_BATCH`) and adds the next 24 when the visitor scrolls near the end (`ServiceFeed`, the one client part;
   the batch comes from the Server Function `loadServiceBatch`, the shop's first, as cards and headers the server draws). A batch is the page `?page=N` of the same list
   (24 long now, 24 of a search too), so the page links in the server's HTML still reach everything (a crawler follows them); once the script runs they give way to "Showing 1 to 48 of 102" and
