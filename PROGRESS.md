@@ -888,3 +888,29 @@ in a path while its slug rule allows 120). Nothing of the cards change caused it
 is the backend's to fix (`docs/BACKEND-NEEDS.md`, "Open (2026-12-04)"). The lead built the shop against the live catalog (`GSM_API_ORIGIN=https://imei-hub.com npm run build`,
 148 pages) before pushing again.
 
+## The services page: a feed that loads as you scroll, the cards' entrance, a border around each group; a light blue glow behind the home page and the services page (2026-12-04, owner's request; `docs/decisions/022-services-feed-group-border-page-glow.md`)
+
+The owner asked, after the cards of decision 021: an animation as the cards load and show, loading more cards on scroll instead of all at once, a light blue wave
+glow like the footer's on the home page and the services page, and a border around each group. **Done, not pushed yet (the owner has not said push).**
+- **Feed.** `/en/services` arrives with 24 services (`FEED_BATCH`) and adds the next 24 when the visitor scrolls near the end (`ServiceFeed`, the one client part;
+  the batch comes from the Server Function `loadServiceBatch`, the shop's first, as cards and headers the server draws). A batch is the page `?page=N` of the same list
+  (24 long now, 24 of a search too), so the page links in the server's HTML still reach everything (a crawler follows them); once the script runs they give way to "Showing 1 to 48 of 102" and
+  "Load more", itself a link to the next page (the fallback when a batch cannot be added). A group that crosses two batches stays one group; a service never shows twice;
+  a later page says "From service 49 · Show from the first"; coming back from a service keeps the loaded cards.
+- **Entrance.** `.card-feed` (globals.css "Card feed"): a card fades in, rises and grows a little, the cards of a row one after the other; cards under the screen wait and
+  enter when scrolled to. Never hidden by the stylesheet alone, in print or under reduced motion. Replaces `reveal-grid` on this page only.
+- **Border.** `GROUP_PANEL`: a rounded frame around a group's header bar and cards (reverses point 2 of decision 021 on the owner's word). The skeleton has it too.
+- **Glow.** `glow-page` on the wrapper of the home page's and the services page's content: soft swells of `accent` from the left and the right in turn, down the whole
+  page, at `--glow-page` (5% light, 14% dark). `scripts/check-contrast.mjs` checks the page's text on it (`page+pageglow`); 104 pairs pass.
+- **Files.** New: `components/store/service-feed.tsx`, `service-feed-load.tsx`, `service-feed-model.ts`, `service-feed-view.tsx` and their tests. Changed:
+  `service-groups.tsx` (now `GroupHeader` and `feedSections`), `service-list.tsx` (`listBatch`, 24 a page, the count line), the two pages, `globals.css`, the contrast
+  script, `lib/i18n/messages/store.ts`.
+- **Review (one independent reviewer, then the lead).** No defect that loses, repeats or hides a card. Changed after it: the batch is no longer asked for inside a
+  React transition (a tap on a card while a batch loaded would have waited for the batch); "Load more" moves the keyboard to the first new card; the rule of
+  `CLAUDE.md` about Server Actions now says what it protects (mutations and cookie-setting calls) and names this one public read as the shop's only Server Function;
+  decision 022 records that a search now reaches its best 1,200 matches (50 pages of 24) instead of 2,400; two browser tests made to prove what they say ("Load more"
+  with the scroll observers taken away; a batch that fails).
+- **Run by the lead.** `npm run typecheck`, `npm run lint` (104 contrast pairs), the unit suite (209 files, 2315 tests), `e2e/catalog-filters.spec.ts` against a demo
+  API whose 11 listed services were copied to 66 (desktop and phone: 78 passed, 2 skipped by design), and a production build against the live catalog
+  (`GSM_API_ORIGIN=https://imei-hub.com npm run build`, 148 pages) scrolled under `next start`: 24 cards, then 102 of 102, each once, six groups whole. The first
+  HTML of the page went from 2.09 MB (100 cards) to 0.86 MB (24 cards).

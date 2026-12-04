@@ -56,7 +56,9 @@ Mailpit http://localhost:8025); the owner's API on :3000 and its data are never 
     `lib/account/routes.ts` holds the routes of each family and `capabilitiesOf(me)` says what a rank may see. A page or a component
     never asks "is this a customer or a merchant?".
   - Mutations, sign-in and anything that sets cookies → the browser client `api` (`lib/api/browser.ts`; one CSRF token for both route
-    families, read through `lib/api/account-cookie.ts`) from Client Components, then `router.refresh()`. Never Server Actions for API calls (Set-Cookie would not reach the browser).
+    families, read through `lib/api/account-cookie.ts`) from Client Components, then `router.refresh()`. Never Server Actions for a mutation or for any API call that can set a cookie (Set-Cookie would not reach the browser). The shop has one
+    Server Function, `loadServiceBatch` (decision 022): a public read that returns the next cards of the services list as the server draws
+    them and sets nothing. Do not add another without a decision.
   - Types: `lib/api/types.ts` (aliases of the generated `lib/api/schema.gen.ts`; JSDoc there = the API contract).
   - Lists: `listQuery()` (`lib/api/query.ts`); totals from `x-total-count`; unknown query params → 422, send none.
 - **Language (decision 039): English only.** No language field, parameter, selector, translation or right-to-left layout
@@ -93,14 +95,19 @@ Mailpit http://localhost:8025); the owner's API on :3000 and its data are never 
   `<select name>` for the value, the options and autofill; the button (`role="combobox"`) is what a person and a test use
   (e2e: `countryField`, `chooseCountry`). Calling codes are data (`lib/phone/dial-data.ts`, read through `lib/phone/dial.ts`): the
   site names a number's country and writes a code, it never judges a number, and a phone box that holds only a code is an empty phone.
-- **Services page (2026-12-04, decisions 020 and 021):** `/en/services` has no filter sidebar, phone drawer or sort control: a search box and a Categories
+- **Services page (2026-12-04, decisions 020 to 022):** `/en/services` has no filter sidebar, phone drawer or sort control: a search box and a Categories
   menu (`SearchSelect`, `components/ui/search-select.tsx`, a generic searchable select built like `CountrySelect`; its texts are props), the chips
-  of the filters a link carries (stock, type, brand, carrier, country, price, sort: they work from the URL only), and the services under a header bar
-  per group in the staff's order (`_sort=group`, `lib/catalog-groups.ts`; an explicit sort or a text search is one flat grid, each card naming its group).
-  **A service is always a card** (`ServiceCard`, in the grid `SERVICE_GRID` of `components/store/service-groups.tsx`: 1, 2, 3, 4 a row), never a line
-  of a list: the owner rejected the rows of decision 020 the day they shipped. A page holds 100 services (48 of a search). `listStoreServices` rereads
-  once without a sort when an older backend answers 422 to `group` (remove it once backend decision 090 is out everywhere). e2e: `categoryField`,
-  `chooseCategory`, `openMenu`.
+  of the filters a link carries (stock, type, brand, carrier, country, price, sort: they work from the URL only), and the services inside a bordered
+  section per group in the staff's order (`_sort=group`, `lib/catalog-groups.ts`; an explicit sort or a text search is one flat grid, each card naming
+  its group). **A service is always a card** (`ServiceCard`, in the grid `SERVICE_GRID` of `components/store/service-feed-view.tsx`: 1, 2, 3, 4 a row),
+  never a line of a list: the owner rejected the rows of decision 020 the day they shipped. **The list is a feed** (decision 022): the page arrives with
+  24 services (`FEED_BATCH`) and `ServiceFeed` (the one client part) adds the next 24 when the visitor scrolls near the end, from the Server Function
+  `loadServiceBatch`; a batch is the page `?page=N` of the same list, so the page links stay in the server's HTML (a crawler follows them) until the feed's script takes over.
+  The server draws the cards and headers (`feedSections`, `listBatch`), the feed only places them (`FeedSections`) and joins batches (`appendBatch`:
+  a group that crosses two batches stays one group, no card twice). Cards enter with `.card-feed` (globals.css "Card feed"): never hide a card except
+  from the feed's script. `glow-page` (the light blue wave behind the home page and this page) takes its strength from `--glow-page`, which the
+  contrast check reads. `listStoreServices` rereads once without a sort when an older backend answers 422 to `group` (remove it once backend decision
+  090 is out everywhere). e2e: `categoryField`, `chooseCategory`, `openMenu`.
 - **Sign-in panel (2026-11-28):** the shop header's "Sign in" opens `SignInPopover` (`components/auth`), which loads
   `SignInSteps` (`sign-in-flow.tsx`, `embedded`) on the first opening; a finished sign-in closes it and refreshes the route.
   Phones and the checkout header keep a plain link to the sign-in page, which draws the same steps (`SignInFlow`).

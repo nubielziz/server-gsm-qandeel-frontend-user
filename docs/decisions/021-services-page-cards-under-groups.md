@@ -1,5 +1,9 @@
 # 021 The services page: cards under the groups, not one line per service
 
+> **Changed the same day by decision 022:** on the owner's word each group now has a border around its header and its cards (point 2 below said it
+> has none), the page loads 24 services and adds the next as the visitor scrolls (not 100 at once), and the cards enter with their own animation
+> instead of the `reveal-grid` of point 3. `GroupedServices` and `FlatServices` (point 6) became `feedSections` and `FeedSections`. The rest holds.
+
 **Context.** Decision 020 (2026-12-04, night) widened `/en/services`, replaced the filter sidebar with a Categories menu and put the services under
 their groups. It also changed what a service looks like: one compact line of a list per service (`service-row.tsx`), inside a panel per group. The
 owner looked at the page the same day and said: "the design is like a row per service, I don't want that, I want cards." The owner never asked for

@@ -3,12 +3,14 @@
 // sidebar, no phone drawer and no sort control. The other filters and the sort still work, from the URL only (the header's type links,
 // the home page's best-seller and new-arrival links, the brand tiles), and each shows as a chip that removes it (the sort too:
 // "Sorted by: Best sellers").
-// In the default order (no text search, no sort named) the services come under their groups: one header bar per group with the group's
-// name, its service type and a link to that group alone, and under it the group's services as a grid of cards (service-groups.tsx
-// `GroupedServices`, decision 021). An explicit sort or a text search shows one grid with no group headers, each card with its group's
-// name above the title (`FlatServices`). A service is the full card of service-card.tsx. A page holds 100 services (48 of a search);
-// the page links stay below the list. The rows and their total come from the API, which filters, sorts and pages (lib/catalog.ts
-// `catalogList`).
+// In the default order (no text search, no sort named) the services come under their groups: one bordered section per group, its
+// header bar on top (the group's name, its service type and a link to that group alone) and under it the group's services as a grid
+// of cards (service-groups.tsx, decisions 021 and 022). An explicit sort or a text search shows one grid with no group headers, each
+// card with its group's name above the title. A service is the full card of service-card.tsx.
+// The list is a feed (decision 022, service-feed.tsx): the page arrives with the first 24 services, and the next 24 are added each
+// time the visitor scrolls near the end of the cards on show. One batch is one `?page=` of the list, so the page links the server's
+// HTML has under the list reach the same services (a crawler follows them), and each page can still be shared. The rows and their
+// total come from the API, which filters, sorts and pages (lib/catalog.ts `catalogList`).
 // Its state is the page URL (`?category=4-carrier-unlock&stock=1&type=imei&brand=Apple&brand=Samsung&max=20&sort=popular&page=2`):
 // it works without JavaScript and can be shared. It reads `searchParams` and the currency cookie, so render it inside <Suspense>.
 // Availability is only ever "in stock" or not: no stock level exists anywhere.
@@ -23,7 +25,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination, pageHref } from "@/components/ui/pagination";
 import type { SearchSelectOption } from "@/components/ui/search-select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MAX_PAGE_SIZE, SEARCH_MAX_PAGE, SEARCH_MAX_PER_PAGE } from "@/lib/api/store-query";
+import { SEARCH_MAX_PAGE } from "@/lib/api/store-query";
 import type { ServiceType } from "@/lib/api/types";
 import { catalogList } from "@/lib/catalog";
 import {
@@ -52,12 +54,15 @@ import { serviceCardLabels } from "./card-labels";
 import { ListToolbar } from "./list-toolbar";
 import { allParams, firstParam, intParam, type SearchParams } from "./search-params";
 import { ServiceGridSkeleton } from "./service-card";
-import { FlatServices, GROUP_HEADER, GroupedServices, SERVICE_GRID } from "./service-groups";
+import { ServiceFeed } from "./service-feed";
+import { FEED_BATCH, type FeedBatch, type FeedQuery } from "./service-feed-model";
+import { GROUP_HEADER, GROUP_PANEL, GROUP_STACK, SERVICE_GRID } from "./service-feed-view";
+import { feedSections } from "./service-groups";
 
-/** Services on a page of the list: the API's largest page. */
-export const LIST_PAGE_SIZE = MAX_PAGE_SIZE;
-/** Services on a page of a text search: the search route's largest page. */
-export const SEARCH_PAGE_SIZE = SEARCH_MAX_PER_PAGE;
+/** Services on a page of the list, and in one batch of the feed (far under the API's largest page, 100). */
+export const LIST_PAGE_SIZE = FEED_BATCH;
+/** Services on a page of a text search (under the search route's largest page, 48). */
+export const SEARCH_PAGE_SIZE = FEED_BATCH;
 
 /** The list's query parameters, as its links keep them (empty ones are left out). */
 export type ListState = Record<"q" | "min" | "max" | "sort" | "stock", string | undefined> & Record<FacetKey | "category", string[]>;
@@ -198,16 +203,59 @@ export async function loadServiceList(searchParams: Promise<SearchParams>) {
 
 export type ServiceListData = Awaited<ReturnType<typeof loadServiceList>>;
 
-/** Toolbar (search and the Categories menu), chips, count, the services under their groups or flat, or the empty state, page links. */
+/** Services the page links and the feed can reach: the search route serves 50 pages at most (the count still says the whole total). */
+const pagingTotal = ({ list, perPage }: ServiceListData) => (list.search ? Math.min(list.total, SEARCH_MAX_PAGE * perPage) : list.total);
+
+/**
+ * The page of the list that `data` holds as one batch of the feed: its cards and group headers, and where the feed goes next.
+ * `first` is the batch the page itself opens with (its first cards prefetch, and on page 1 the first card's art is preloaded);
+ * a batch that arrives by scrolling (service-feed-load.tsx) is not.
+ */
+export function listBatch(data: ServiceListData, first: boolean): FeedBatch {
+  const { t, c, currency, list, perPage, state, base, groupHref } = data;
+  const pages = Math.max(1, Math.ceil(pagingTotal(data) / perPage));
+  const nextPage = list.rows.length > 0 && list.page < pages ? list.page + 1 : null;
+  return {
+    grouped: list.grouped,
+    sections: feedSections({
+      rows: list.rows,
+      grouped: list.grouped,
+      decimals: currency.decimals,
+      labels: serviceCardLabels(t, c),
+      first,
+      priority: list.page === 1,
+      categories: list.categories,
+      common: c,
+      viewGroup: { link: t.catalog.viewGroup, label: t.catalog.viewGroupLabel },
+      groupHref,
+      heading: t.catalog.listHeading,
+    }),
+    page: list.page,
+    from: list.rows.length > 0 ? (list.page - 1) * perPage + 1 : 0,
+    total: list.total,
+    nextPage,
+    nextHref: nextPage === null ? null : pageHref(base, state, nextPage),
+  };
+}
+
+/** The list's search parameters as the feed sends them back for its next batches: the values the links keep, none empty. */
+function feedQuery(state: ListState): FeedQuery {
+  const query: FeedQuery = {};
+  for (const [key, value] of Object.entries(state)) {
+    if (value !== undefined && value.length > 0) query[key] = value;
+  }
+  return query;
+}
+
+/** Toolbar (search and the Categories menu), chips, count, the feed of the services (under their groups or flat) or the empty state, page links. */
 export function ServiceList({ data }: { data: ServiceListData }) {
-  const { t, c, s, currency, list, state, base, chips, options, menuValue, keep, perPage, popular, groupHref } = data;
+  const { t, s, list, state, base, chips, options, menuValue, keep, perPage, popular } = data;
   const { search } = list;
-  // The search route serves 50 pages at most: the page links stop there (the count still says the whole total).
-  const pagingTotal = search ? Math.min(list.total, SEARCH_MAX_PAGE * perPage) : list.total;
   const count = (n: number) => plural(n, t.catalog.results, formatNumber(n));
   const clear = { label: t.catalog.clear, href: base };
-  const cardLabels = serviceCardLabels(t, c);
   const start = (list.page - 1) * perPage;
+  const query = feedQuery(state);
+  const pages = <Pagination total={pagingTotal(data)} pageSize={perPage} page={list.page} basePath={base} searchParams={state} />;
 
   return (
     <div className="grid min-w-0 gap-4">
@@ -232,14 +280,15 @@ export function ServiceList({ data }: { data: ServiceListData }) {
 
       <p aria-live="polite" className="text-small text-ink-muted">
         <span className="font-semibold text-ink">{count(list.total)}</span>
-        {list.total > perPage ? (
+        {/* A later page of the list (a shared link, the page links): say where it starts and give the way back to the start. */}
+        {list.page > 1 && list.rows.length > 0 ? (
           <span className="text-ink-subtle">
             {" · "}
-            {fmt(t.catalog.showing, {
-              from: formatNumber(start + 1),
-              to: formatNumber(start + list.rows.length),
-              total: formatNumber(list.total),
-            })}
+            {fmt(t.catalog.startsAt, { from: formatNumber(start + 1) })}
+            {" · "}
+            <Link href={pageHref(base, state, 1)} className="font-semibold text-accent-ink underline underline-offset-4">
+              {t.catalog.fromStart}
+            </Link>
           </span>
         ) : null}
       </p>
@@ -247,26 +296,16 @@ export function ServiceList({ data }: { data: ServiceListData }) {
       {search ? <SearchNotes data={data} /> : null}
 
       {list.rows.length > 0 ? (
-        list.grouped ? (
-          <GroupedServices
-            rows={list.rows}
-            decimals={currency.decimals}
-            labels={cardLabels}
-            priority={list.page === 1}
-            categories={list.categories}
-            common={c}
-            viewGroup={{ link: t.catalog.viewGroup, label: t.catalog.viewGroupLabel }}
-            groupHref={groupHref}
-          />
-        ) : (
-          <FlatServices
-            rows={list.rows}
-            decimals={currency.decimals}
-            labels={cardLabels}
-            priority={list.page === 1}
-            heading={t.catalog.listHeading}
-          />
-        )
+        // A new list (another filter, search, sort or page) is a new feed: nothing of the old one's batches stays.
+        <ServiceFeed
+          key={JSON.stringify([query, list.page])}
+          initial={listBatch(data, true)}
+          query={query}
+          labels={{ showing: t.catalog.showing, more: t.catalog.more, loading: t.catalog.loadingMore, failed: t.catalog.moreFailed }}
+          skeleton={<ServiceGridSkeleton count={4} className={SERVICE_GRID} />}
+        >
+          {pages}
+        </ServiceFeed>
       ) : search ? (
         <Card>
           <EmptyState
@@ -315,7 +354,7 @@ export function ServiceList({ data }: { data: ServiceListData }) {
         </Card>
       )}
 
-      <Pagination total={pagingTotal} pageSize={perPage} page={list.page} basePath={base} searchParams={state} />
+      {list.rows.length > 0 ? null : pages}
     </div>
   );
 }
@@ -356,7 +395,7 @@ function SearchNotes({ data }: { data: ServiceListData }) {
   return notes.length > 0 ? <div className="grid gap-1.5">{notes}</div> : null;
 }
 
-/** The same layout while the list streams in: the toolbar, the count line and two groups, each a header bar over a row of card skeletons. */
+/** The same layout while the list streams in: the toolbar, the count line and two bordered groups, each a header bar over a row of card skeletons. */
 export function ServiceListSkeleton({ groups = 2, cards = 4 }: { groups?: number; cards?: number }) {
   return (
     <div className="grid min-w-0 gap-4" aria-busy="true">
@@ -367,9 +406,9 @@ export function ServiceListSkeleton({ groups = 2, cards = 4 }: { groups?: number
       <div aria-hidden="true" className="text-small">
         <Skeleton className="h-[1lh] w-24" />
       </div>
-      <div aria-hidden="true" className="grid gap-8">
+      <div aria-hidden="true" className={GROUP_STACK}>
         {Array.from({ length: groups }, (_, group) => (
-          <div key={group} className="grid min-w-0 gap-4">
+          <div key={group} className={GROUP_PANEL}>
             <div className={GROUP_HEADER}>
               <div className="text-subheading">
                 <Skeleton className="h-[1lh] w-40" />

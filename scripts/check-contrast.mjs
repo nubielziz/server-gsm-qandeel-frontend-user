@@ -45,6 +45,18 @@ const glow = /@utility glow-inverse[\s\S]*?var\(--color-accent\)\s+(\d+(?:\.\d+)
 if (!glow) throw new Error("app/globals.css: the share of accent in `glow-inverse` was not found");
 const GLOW = Number(glow[1]) / 100;
 
+// The share of `accent` in the light blue glow behind a page (`glow-page`, globals.css): `--glow-page`, one value per theme,
+// read from the file. The glow's mask never adds light, so this share is the strongest tint any text of the page stands on.
+const pageGlowOf = (block, where) => {
+  const share = /--glow-page\s*:\s*(\d+(?:\.\d+)?)%\s*;/.exec(block);
+  if (!share) throw new Error(`app/globals.css: \`--glow-page\` was not found in ${where}`);
+  return Number(share[1]) / 100;
+};
+const PAGE_GLOW = {
+  light: pageGlowOf(blockAfter(":root {"), "the `:root` block"),
+  dark: pageGlowOf(blockAfter(':root[data-theme="dark"]'), "the dark theme"),
+};
+
 const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const toHex = (rgb) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
 const linear = (c) => {
@@ -61,15 +73,19 @@ function ratio(a, b) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-/** A token's value in a theme. `inverse+glow` is the token with the blue glow of the dark panels over it. */
+/**
+ * A token's value in a theme. `inverse+glow` is the token with the blue glow of the dark panels over it; `page+pageglow` is the
+ * token under the light blue glow of a page at its strongest.
+ */
 function valueOf(theme, spec) {
   const [name, extra] = spec.split("+");
   const base = themes[theme][name];
   if (!base) throw new Error(`no colour token "${name}" in the ${theme} theme`);
   if (!extra) return base;
-  if (extra !== "glow") throw new Error(`unknown modifier "+${extra}"`);
+  if (extra !== "glow" && extra !== "pageglow") throw new Error(`unknown modifier "+${extra}"`);
+  const share = extra === "glow" ? GLOW : PAGE_GLOW[theme];
   const accent = channels(themes[theme].accent);
-  return toHex(channels(base).map((c, i) => c * (1 - GLOW) + accent[i] * GLOW));
+  return toHex(channels(base).map((c, i) => c * (1 - share) + accent[i] * share));
 }
 
 // [text or mark, background, needed ratio, what it is]
@@ -81,6 +97,12 @@ const add = (fg, bgs, needs, note) => {
 // Body text on every surface it can stand on.
 const SURFACES = ["page", "surface", "surface-muted", "surface-sunken"];
 for (const ink of ["ink", "ink-muted", "ink-subtle"]) add(ink, SURFACES, TEXT, "text");
+
+// The page under its light blue glow (the home page, the services page): the text that stands on the page itself, a link, and
+// the edges that have to show there.
+for (const ink of ["ink", "ink-muted", "ink-subtle", "accent-ink"]) add(ink, ["page+pageglow"], TEXT, "text on the page's glow");
+add("primary", ["page+pageglow"], NON_TEXT, "the edge of a solid control on the page's glow");
+add("focus", ["page+pageglow"], NON_TEXT, "the focus ring on the page's glow");
 
 // The blue: white on the solid controls, coloured text on the surfaces and on its own tint.
 add("on-primary", ["primary", "primary-raised"], TEXT, "text on a solid control");

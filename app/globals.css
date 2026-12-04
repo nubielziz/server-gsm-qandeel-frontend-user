@@ -350,6 +350,14 @@
   --shift-tab: 8px;
   --reveal-distance: 6rem;
   --reveal-step: 1.25rem;
+  /* A card's entrance in the services feed ("Card feed" below): how long it takes, how far the card rises, and how much later
+     each next card of a row starts. */
+  --duration-card: 420ms;
+  --rise-card: 16px;
+  --card-step: 45ms;
+  /* The share of `accent` in the light blue glow behind a page (`glow-page` below). Low on purpose: grey text stands on it
+     (scripts/check-contrast.mjs checks `page+pageglow`). The dark theme has its own, stronger share. */
+  --glow-page: 5%;
   /* The workspace's phone tab bar (components/layout/workspace-shell.tsx): its height above the safe area; the frame's
      bottom padding, the toasts and the scroll padding make room for it. */
   --ws-tabbar-h: 4rem;
@@ -374,6 +382,7 @@
    `scripts/check-contrast.mjs` reads this block and the theme above and checks every pair. */
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --glow-page: 14%;
 
   --color-page: #0d0d0d;
   --color-surface: #1a1a19;
@@ -520,6 +529,32 @@
       color-mix(in srgb, var(--color-accent) 18%, transparent) 0%,
       transparent 100%
     );
+  }
+}
+
+/* The light blue wave of light behind a page (decision 022: the home page and the services page): the footer's glow taken to
+   the page. Soft swells of `accent` at the low share `--glow-page` come in from the left and from the right in turn, one
+   under the other all the way down the page, so the light runs through the page like a wave. Each swell fades out inside its
+   own half of the pattern, so two never add up: the tint is nowhere stronger than `--glow-page`, which is what the contrast
+   check measures the page's grey text against. Drawn on a pseudo-element under the content (cards cover it; it shows on the
+   page between and around them), as plain gradients that repeat: no mask, no blur, nothing that moves. Decoration, never
+   information; the layout is left-to-right only, so the sides are physical on purpose. Put it on the wrapper of a page's
+   content. */
+@utility glow-page {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    --glow-page-light: color-mix(in srgb, var(--color-accent) var(--glow-page), transparent);
+    background-image:
+      radial-gradient(78% 24% at 0% 25%, var(--glow-page-light) 0%, transparent 100%),
+      radial-gradient(78% 24% at 100% 75%, var(--glow-page-light) 0%, transparent 100%);
+    background-size: 100% 56rem;
+    background-repeat: repeat-y;
   }
 }
 
@@ -843,6 +878,39 @@
     :is(.reveal, .reveal-grid > *) :is(.reveal, .reveal-grid > *) {
       animation-name: none;
     }
+  }
+}
+
+/* ── Card feed ───────────────────────────────────────────────────────────────────────────────────────────────────────
+   The services page's cards make an entrance (decision 022): each child of a `.card-feed` grid fades in while it rises a
+   little and grows from 98%, the cards of a row one `--card-step` after the other. By the stylesheet alone this plays once, when the
+   cards arrive. The feed's script (components/store/service-feed.tsx) sets `data-reveal` on a card: `wait` while the card is
+   still under the screen (unseen there, it stays hidden until it is scrolled to), `in` when it comes into view (the entrance
+   plays, after the `--card-delay` the script gave it) and `done` afterwards (nothing plays again). Only that script hides a
+   card, so the stylesheet alone never hides one; print and reduced motion show every card as it is. Opacity and transform only:
+   the card's own hover (`translate`, a shadow) is untouched. */
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise-card)) scale(0.98);
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .card-feed > :nth-child(4n + 2) {
+    --card-delay: var(--card-step);
+  }
+  .card-feed > :nth-child(4n + 3) {
+    --card-delay: calc(2 * var(--card-step));
+  }
+  .card-feed > :nth-child(4n + 4) {
+    --card-delay: calc(3 * var(--card-step));
+  }
+  .card-feed > :not([data-reveal]),
+  .card-feed > [data-reveal="in"] {
+    animation: card-in var(--duration-card) var(--ease-glide) var(--card-delay, 0ms) backwards;
+  }
+  .card-feed > [data-reveal="wait"] {
+    opacity: 0;
   }
 }
 

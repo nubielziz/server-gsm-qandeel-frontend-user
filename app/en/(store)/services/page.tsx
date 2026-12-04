@@ -1,7 +1,9 @@
-// The catalog (decision 020): the whole width of the page holds the services. A search box with a Categories menu to its right
-// (components/store/service-list.tsx), chips for the filters and the sort a link carries, and the services under a panel per group
-// (an explicit sort or a text search shows one flat panel), 100 a page (48 of a search). No filter sidebar, no sort control. The API
-// filters, sorts and pages the rows.
+// The catalog (decisions 020 to 022): the whole width of the page holds the services. A search box with a Categories menu to its
+// right (components/store/service-list.tsx), chips for the filters and the sort a link carries, and the services as cards inside a
+// bordered section per group (an explicit sort or a text search shows one flat grid). The list is a feed: 24 services arrive with the
+// page and the next 24 each time the visitor scrolls near the end (the page links stay in the server's HTML, for a crawler). No
+// filter sidebar, no sort control. The API filters, sorts and pages the rows. A light blue wave of light lies behind the top of the
+// page (`glow-page`).
 // The page shell is static; everything that depends on the URL (`searchParams`) or on the visitor's currency cookie
 // streams in behind one <Suspense>. A search (`?q=`) is not for search engines (backend plan 29 §7, owner question 16):
 // its metadata says `noindex` (robots.txt disallows it too); the catalog and its filter pages stay indexable. The
@@ -37,23 +39,26 @@ export default function ServicesPage(props: PageProps<"/en/services">) {
   const t = store;
   return (
     <PageTransition>
-      <Container width="wide" className="py-8 lg:py-10">
-        <PageHeader
-          eyebrow={
-            <Breadcrumbs
-              label={t.catalog.breadcrumbLabel}
-              items={[{ label: t.catalog.breadcrumbHome, href: sitePath() }, { label: t.catalog.title }]}
-            />
-          }
-          title={t.catalog.title}
-          description={t.catalog.description}
-        />
-        <div className="mt-6">
-          <Suspense fallback={<ServiceListSkeleton />}>
-            <Catalog searchParams={props.searchParams} />
-          </Suspense>
-        </div>
-      </Container>
+      {/* The light blue wave of light behind the top of the page (decision 022, globals.css `glow-page`). */}
+      <div className="glow-page">
+        <Container width="wide" className="py-8 lg:py-10">
+          <PageHeader
+            eyebrow={
+              <Breadcrumbs
+                label={t.catalog.breadcrumbLabel}
+                items={[{ label: t.catalog.breadcrumbHome, href: sitePath() }, { label: t.catalog.title }]}
+              />
+            }
+            title={t.catalog.title}
+            description={t.catalog.description}
+          />
+          <div className="mt-6">
+            <Suspense fallback={<ServiceListSkeleton />}>
+              <Catalog searchParams={props.searchParams} />
+            </Suspense>
+          </div>
+        </Container>
+      </div>
     </PageTransition>
   );
 }

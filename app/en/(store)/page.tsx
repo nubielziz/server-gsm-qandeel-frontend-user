@@ -9,6 +9,7 @@
 // own prices in the cards; the fallback hero slide's "Starting from" sums up the catalog at public prices, so it is left out for it.
 // The hero's welcome card reads the visitor's account and wallet: personal, never cached, also behind <Suspense>. The round
 // WhatsApp button floats over the page's bottom end corner (components/store/whatsapp-float.tsx).
+// Behind the top of the page lies a light blue wave of light, the footer's glow taken to the page (decision 022, `glow-page`).
 // Motion: the hero row never animates (LCP). The blocks below it fade and rise in as they scroll into view (CSS
 // scroll-driven `.reveal`, globals.css); a client navigation to the page plays the shop's page enter.
 import { Suspense } from "react";
@@ -37,17 +38,20 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function HomePage() {
   return (
     <PageTransition>
-      <Container width="wide" className="grid gap-8 py-5 lg:gap-10 lg:py-6">
-        <HomeHeroRow />
+      {/* The light blue wave of light behind the top of the page (decision 022, globals.css `glow-page`). */}
+      <div className="glow-page">
+        <Container width="wide" className="grid gap-8 py-5 lg:gap-10 lg:py-6">
+          <HomeHeroRow />
 
-        <Suspense fallback={<CatalogTilesSkeleton />}>
-          <Tiles />
-        </Suspense>
+          <Suspense fallback={<CatalogTilesSkeleton />}>
+            <Tiles />
+          </Suspense>
 
-        <Suspense fallback={<HomeSectionsSkeleton />}>
-          <HomeSections />
-        </Suspense>
-      </Container>
+          <Suspense fallback={<HomeSectionsSkeleton />}>
+            <HomeSections />
+          </Suspense>
+        </Container>
+      </div>
       <WhatsAppFloat />
     </PageTransition>
   );

@@ -113,7 +113,15 @@ export const store = {
       one: "1 service",
       other: "{count} services",
     },
+    /** The feed's status under the cards (decision 022): which services of the list are on the page now. */
     showing: "Showing {from} to {to} of {total}",
+    /** The feed's control and what it says while the next services load and when they could not be added to the page. */
+    more: "Load more",
+    loadingMore: "Loading more services",
+    moreFailed: "More services could not be added to this page. Load more opens the next page.",
+    /** A later page of the list, in the count line: where it starts, and the link back to the first service. */
+    startsAt: "From service {from}",
+    fromStart: "Show from the first",
     emptyTitle: "No services match your filters",
     emptyText: "Try a different search or remove some filters.",
     emptyAction: "Clear filters",

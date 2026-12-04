@@ -1,18 +1,54 @@
-// The services page (plan F12, decisions 020 and 021): the whole width holds the services, as cards under a header per group in the
-// staff's order (the API's `_sort=group`), with a search box and a Categories menu to its right. There is no filter sidebar and no sort
+// The services page (plan F12, decisions 020 to 022): the whole width holds the services, as cards inside a bordered section per group
+// in the staff's order (the API's `_sort=group`), with a search box and a Categories menu to its right. The list is a feed: the page
+// arrives with the first 24 services and adds the next 24 when the visitor scrolls near the end of the cards (the page links stay in the
+// server's HTML). There is no filter sidebar and no sort
 // control: stock, type, brand, carrier, country, price and sort still arrive by link and show as chips; an explicit sort or a text search
 // shows one flat grid of cards. A "panel" below is a group's region (its header and its cards); a "row" is a service's card. Real browser → Next → the isolated demo backend (:3100), which must know the `group` sort (backend decision 090).
 // The tests read the same API through the site's own rewrite (`/store/v1/*`) and compare, so they follow the demo data instead of
 // repeating it.
-import { type APIRequestContext, type Page } from "@playwright/test";
+import { type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { categoryField, chooseCategory, fixtures, openMenu } from "./helpers";
 
 type ApiCategory = { id: number; slug: string; name: string; serviceCount: number };
 type ApiService = { slug: string; title: string; price: { gross: string }; category: { id: number; slug: string; name: string } };
 
-/** A page of the list: the most the API gives (and the site shows) in one page. */
-const PAGE_SIZE = 100;
+/** A page of the list, and a batch of the feed: what the page arrives with, and what each scroll to the end adds. */
+const PAGE_SIZE = 24;
+
+/** Every service of the default list, in the API's group order (read 100 at a time, the API's largest page). */
+async function apiGroupOrder(request: APIRequestContext): Promise<{ rows: ApiService[]; total: number }> {
+  const rows: ApiService[] = [];
+  let total = 0;
+  for (let start = 0; start === 0 || start < total; start += 100) {
+    const part = await apiServices(request, `_sort=group&_order=asc&_start=${start}&_end=${start + 100}`);
+    total = part.total;
+    rows.push(...part.rows);
+    if (part.rows.length === 0) break;
+  }
+  return { rows, total };
+}
+
+/**
+ * Brings a card onto the screen and waits until its entrance is over (the feed marks it `done`): a card under the screen
+ * waits there unseen, and one that is still rising and growing has no place to measure yet.
+ */
+async function entered(card: Locator) {
+  await card.scrollIntoViewIfNeeded();
+  await expect(card).toHaveAttribute("data-reveal", "done");
+}
+
+/**
+ * Scrolls to the last card until `count` cards are on the page (each arrival at the end of the cards asks for the next batch).
+ * To the last card, not to the end of the page: a jump past the cards into the footer, which is taller than a phone's screen,
+ * leaves the end of the cards above the screen, and the feed rightly loads nothing for a visitor who is reading the footer.
+ */
+async function scrollUntil(page: Page, count: number) {
+  await expect(async () => {
+    await page.getByRole("article").last().scrollIntoViewIfNeeded();
+    expect(await page.getByRole("article").count()).toBeGreaterThanOrEqual(count);
+  }).toPass({ timeout: 30_000 });
+}
 
 /** The categories the API lists, in its order (the staff's order of the groups). */
 async function apiCategories(request: APIRequestContext): Promise<ApiCategory[]> {
@@ -135,15 +171,18 @@ test.describe("the services under their groups", () => {
     const panel = mainOf(page).getByRole("region", { name, exact: true }).first();
     const cards = panel.getByRole("article");
     await expect(cards.first()).toBeVisible();
+    await entered(cards.nth(0));
+    await entered(cards.nth(1));
     const [whole, first, second] = [await panel.boundingBox(), await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
     // Two cards share a line: the second starts beside the first, at the same height, and no card is as wide as the group.
     expect(Math.abs(second!.y - first!.y)).toBeLessThan(4);
     expect(second!.x).toBeGreaterThan(first!.x + first!.width - 1);
     expect(first!.width).toBeLessThan(whole!.width / 2);
-    // The group's header sits above its cards and is as wide as the group.
+    // The group's header sits above its cards and is as wide as the inside of the group's frame (decision 022: a border and its room).
     const header = await panel.getByRole("heading", { level: 2 }).locator("xpath=..").boundingBox();
     expect(header!.y + header!.height).toBeLessThanOrEqual(first!.y);
-    expect(header!.width).toBeGreaterThan(whole!.width - 2);
+    expect(header!.width).toBeGreaterThan(whole!.width - 40);
+    expect(header!.width).toBeLessThan(whole!.width);
   });
 
   test("a card has the title as a link, the delivery time, the price and the order and quick view links", async ({ page }) => {
@@ -182,16 +221,174 @@ test.describe("the services under their groups", () => {
     }
   });
 
-  test("the page links are below the list and only when there is more than one page", async ({ page, request }) => {
+  test("under the cards: what is shown and Load more, a link to the next page, only when the list is longer than one batch", async ({ page, request }) => {
     const { total } = await apiServices(request, "_start=0&_end=1");
     await page.goto("/en/services");
     await expect(page.getByRole("article").first()).toBeVisible();
-    const pages = mainOf(page).getByRole("navigation", { name: /pagination/i });
+    const status = mainOf(page).getByRole("status");
+    const more = mainOf(page).getByRole("link", { name: "Load more", exact: true });
+    // With the script running the page links give way to the feed's own line.
+    await expect(mainOf(page).getByRole("navigation", { name: /pagination/i })).toHaveCount(0);
     if (total > PAGE_SIZE) {
-      await expect(pages).toBeVisible();
-      await expect(mainOf(page).getByText(`Showing 1 to ${PAGE_SIZE} of`)).toBeVisible();
+      await expect(status).toHaveText(`Showing 1 to ${PAGE_SIZE} of ${total}`);
+      await expect(more).toHaveAttribute("href", "/en/services?page=2");
     } else {
-      await expect(pages).toHaveCount(0);
+      await expect(status).toHaveCount(0);
+      await expect(more).toHaveCount(0);
+    }
+  });
+});
+
+test.describe("the feed (decision 022)", () => {
+  test("the page arrives with one batch, and scrolling to the end adds the next ones until the whole list is there", async ({ page, request }) => {
+    const api = await apiGroupOrder(request);
+    test.skip(api.total <= PAGE_SIZE, "the demo catalog fits one batch");
+    await page.goto("/en/services");
+    await expect(page.getByRole("article")).toHaveCount(PAGE_SIZE);
+    await scrollUntil(page, Math.min(api.total, 2 * PAGE_SIZE));
+    await scrollUntil(page, api.total);
+    await expect(page.getByRole("article")).toHaveCount(api.total);
+    // Every service once, in the API's order; the address did not change.
+    expect(await rowSlugs(page)).toEqual(api.rows.map((row) => row.slug));
+    expect(new URL(page.url()).search).toBe("");
+    // A group that went on from one batch to the next is still one group: one header for each run of the API's order.
+    expect(await panelNames(page)).toEqual(runsOf(api.rows));
+    for (const name of new Set(runsOf(api.rows))) {
+      const expected = api.rows.filter((row) => row.category.name === name).length;
+      await expect(mainOf(page).getByRole("region", { name, exact: true }).getByRole("article")).toHaveCount(expected);
+    }
+    // At the end: the line says the whole list and nothing is left to load.
+    await expect(mainOf(page).getByRole("status")).toHaveText(`Showing 1 to ${api.total} of ${api.total}`);
+    await expect(mainOf(page).getByRole("link", { name: "Load more", exact: true })).toHaveCount(0);
+    // No card is left hidden once it is on the screen: the last one, scrolled to, makes its entrance and stays.
+    await entered(page.getByRole("article").last());
+    await expect(page.getByRole("article").last()).toHaveCSS("opacity", "1");
+  });
+
+  test("Load more adds the next batch in place and takes the keyboard to its first card", async ({ page, request }) => {
+    const api = await apiGroupOrder(request);
+    test.skip(api.total <= PAGE_SIZE, "the demo catalog fits one batch");
+    // Without the observers nothing loads by scrolling, so what arrives here arrives by the control alone.
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(window, "IntersectionObserver");
+    });
+    await page.goto("/en/services");
+    await expect(page.getByRole("article")).toHaveCount(PAGE_SIZE);
+    const more = mainOf(page).getByRole("link", { name: "Load more", exact: true });
+    await more.scrollIntoViewIfNeeded();
+    await expect(page.getByRole("article")).toHaveCount(PAGE_SIZE);
+    await more.press("Enter");
+    const shown = Math.min(api.total, 2 * PAGE_SIZE);
+    await expect(page.getByRole("article")).toHaveCount(shown);
+    expect(new URL(page.url()).pathname).toBe("/en/services");
+    expect(new URL(page.url()).search).toBe("");
+    expect(await rowSlugs(page)).toEqual(api.rows.slice(0, shown).map((row) => row.slug));
+    await expect(mainOf(page).getByRole("status")).toHaveText(`Showing 1 to ${shown} of ${api.total}`);
+    // The keyboard is on the title of the first new card, not left under the cards that arrived.
+    await expect(page.getByRole("article").nth(PAGE_SIZE).locator("h3 a")).toBeFocused();
+  });
+
+  test("when a batch cannot be added, the line says so and Load more is the plain link to the next page", async ({ page, request }) => {
+    const api = await apiGroupOrder(request);
+    test.skip(api.total <= PAGE_SIZE, "the demo catalog fits one batch");
+    // The batch is asked for with a POST to the page's own address: refuse it, as a lost connection would.
+    await page.route("**/en/services*", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+    await page.goto("/en/services");
+    await expect(page.getByRole("article")).toHaveCount(PAGE_SIZE);
+    await page.getByRole("article").last().scrollIntoViewIfNeeded();
+    await expect(mainOf(page).getByRole("status")).toHaveText(/could not be added/);
+    await expect(page.getByRole("article")).toHaveCount(PAGE_SIZE);
+    await mainOf(page).getByRole("link", { name: "Load more", exact: true }).click();
+    await expect(page).toHaveURL(/\/en\/services\?page=2$/);
+    const onPage = Math.min(api.total, 2 * PAGE_SIZE) - PAGE_SIZE;
+    await expect(page.getByRole("article").locator("h3 a").first()).toHaveAttribute("href", `/en/services/${encodeURIComponent(api.rows[PAGE_SIZE].slug)}`);
+    expect(await page.getByRole("article").count()).toBeGreaterThanOrEqual(onPage);
+  });
+
+  test("a group of the feed has a border around its header and its cards", async ({ page }) => {
+    await page.goto("/en/services");
+    const panel = mainOf(page).getByRole("region").first();
+    await expect(panel).toBeVisible();
+    await expect(panel).not.toHaveCSS("border-top-width", "0px");
+    await expect(panel).toHaveCSS("border-top-style", "solid");
+    await entered(panel.getByRole("article").first());
+    const [frame, header, card] = await Promise.all([
+      panel.boundingBox(),
+      panel.getByRole("heading", { level: 2 }).locator("..").boundingBox(),
+      panel.getByRole("article").first().boundingBox(),
+    ]);
+    if (!frame || !header || !card) throw new Error("the first group has no frame, header or card");
+    // Both sit inside the frame, with room between them and its border.
+    for (const box of [header, card]) {
+      expect(box.x).toBeGreaterThan(frame.x + 4);
+      expect(box.x + box.width).toBeLessThan(frame.x + frame.width - 4);
+      expect(box.y).toBeGreaterThan(frame.y + 4);
+    }
+  });
+
+  test("a later page of the list says where it starts, links back to the first service and goes on from there", async ({ page, request }) => {
+    const api = await apiGroupOrder(request);
+    test.skip(api.total <= PAGE_SIZE, "the demo catalog fits one batch");
+    await page.goto("/en/services?page=2");
+    const onPage = Math.min(api.total, 2 * PAGE_SIZE) - PAGE_SIZE;
+    await expect(async () => expect(await page.getByRole("article").count()).toBeGreaterThanOrEqual(onPage)).toPass();
+    expect((await rowSlugs(page)).slice(0, onPage)).toEqual(api.rows.slice(PAGE_SIZE, PAGE_SIZE + onPage).map((row) => row.slug));
+    await expect(mainOf(page).getByText(`From service ${PAGE_SIZE + 1}`)).toBeVisible();
+    await mainOf(page).getByRole("link", { name: "Show from the first", exact: true }).click();
+    await expect(page).toHaveURL(/\/en\/services$/);
+    await expect(page.getByRole("article").locator("h3 a").first()).toHaveAttribute("href", `/en/services/${encodeURIComponent(api.rows[0].slug)}`);
+  });
+
+  test("coming back from a service keeps the cards that were loaded", async ({ page, request }) => {
+    const api = await apiGroupOrder(request);
+    test.skip(api.total <= PAGE_SIZE, "the demo catalog fits one batch");
+    await page.goto("/en/services");
+    const shown = Math.min(api.total, 2 * PAGE_SIZE);
+    await scrollUntil(page, shown);
+    const target = api.rows[shown - 1];
+    await page.getByRole("article").locator("h3 a").nth(shown - 1).click();
+    await expect(page).toHaveURL(new RegExp(`/en/services/${escapeRegExp(encodeURIComponent(target.slug))}$`));
+    await page.goBack();
+    await expect(page).toHaveURL(/\/en\/services$/);
+    await expect(async () => expect(await page.getByRole("article").count()).toBeGreaterThanOrEqual(shown)).toPass();
+  });
+
+  test("the server's HTML: the first batch, no card set to wait, and the page links to the rest", async ({ request }) => {
+    // What a crawler reads, and what stands until the script runs. (The list streams in behind Suspense, so the HTML is read
+    // as text here: a browser with JavaScript off never puts a streamed part in place, with or without the feed.)
+    const { total } = await apiServices(request, "_start=0&_end=1");
+    const html = async (path: string) => {
+      const res = await request.get(path);
+      expect(res.status()).toBe(200);
+      return res.text();
+    };
+    const count = (text: string, part: string) => text.split(part).length - 1;
+    const first = await html("/en/services");
+    expect(count(first, "<article")).toBe(Math.min(total, PAGE_SIZE));
+    expect(first).not.toContain("data-reveal");
+    expect(first).not.toContain('role="status"');
+    if (total > PAGE_SIZE) {
+      expect(first).toContain('aria-label="Pagination"');
+      expect(first).toContain('href="/en/services?page=2"');
+      const second = await html("/en/services?page=2");
+      expect(count(second, "<article")).toBe(Math.min(total, 2 * PAGE_SIZE) - PAGE_SIZE);
+      expect(second).toContain('href="/en/services"');
+    } else {
+      expect(first).not.toContain('aria-label="Pagination"');
+    }
+  });
+
+  test("under reduced motion no card ever waits hidden", async ({ browser, request, baseURL }) => {
+    const { total } = await apiServices(request, "_start=0&_end=1");
+    const context = await browser.newContext({ reducedMotion: "reduce", baseURL });
+    try {
+      const page = await context.newPage();
+      await page.goto("/en/services");
+      await expect(page.getByRole("article")).toHaveCount(Math.min(total, PAGE_SIZE));
+      await expect(page.locator('main [data-reveal="wait"]')).toHaveCount(0);
+      await expect(page.getByRole("article").last()).toHaveCSS("opacity", "1");
+    } finally {
+      await context.close();
     }
   });
 });
@@ -479,7 +676,7 @@ test.describe("sorts", () => {
 
 test.describe("a text search", () => {
   test("is one flat panel with the group's name under each title, the search chip and the sorts of a search", async ({ page, request }) => {
-    const res = await request.get("/store/v1/search?q=unlock&currency=USD&perPage=48");
+    const res = await request.get(`/store/v1/search?q=unlock&currency=USD&perPage=${PAGE_SIZE}`);
     expect(res.status()).toBe(200);
     const { total } = (await res.json()) as { total: number };
     test.skip(total === 0, "the demo catalog has no service for this search");
@@ -487,7 +684,7 @@ test.describe("a text search", () => {
     await expect(page.getByRole("article").first()).toBeVisible();
     expect(await panelNames(page)).toEqual(["Services"]);
     await expect(page.getByRole("link", { name: "Remove filter: Search: unlock" })).toBeVisible();
-    await expect(page.getByRole("article")).toHaveCount(Math.min(total, 48));
+    await expect(page.getByRole("article")).toHaveCount(Math.min(total, PAGE_SIZE));
     // "Best match" is the default of a search: no sort chip; a price sort arrives by link and shows one.
     await expect(page.getByRole("link", { name: /^Remove filter: Sorted by/ })).toHaveCount(0);
     await page.goto("/en/services?q=unlock&sort=price_asc");
