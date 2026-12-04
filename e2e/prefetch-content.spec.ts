@@ -188,29 +188,17 @@ test.describe("content in the prefetch (P3.1, P3.2, P3.3)", () => {
   });
 });
 
-test.describe("one filter form (P3.4)", () => {
-  test("the catalog's HTML holds one filter form; the phone drawer mounts its own on first open", async ({ page, isMobile }) => {
+test.describe("no filter form (decision 020)", () => {
+  test("the catalog's HTML holds no filter sidebar, drawer or noscript style, and the Categories menu once", async ({ page }) => {
     const html = await (await page.request.get("/en/services")).text();
-    expect(html.match(/name="stock"/g) ?? [], "one 'In stock only' box in the server HTML").toHaveLength(1);
-    // Without JavaScript the drawer cannot open: a <noscript> rule shows the sidebar at every width and hides its button.
-    // (Only a rule check: without JavaScript React cannot reveal streamed content, and the list streams.)
-    expect(html).toMatch(/<noscript><style>[^<]*\[data-list-filters-aside\]\{display:block\}[^<]*\[data-list-filters-trigger\]\{display:none\}[^<]*<\/style><\/noscript>/);
-    expect(html).toMatch(/<aside[^>]*data-list-filters-aside=""/);
+    // The sidebar and the phone drawer (plan P3.4's one filter form) are gone with their no-script rule.
+    expect(html).not.toContain("data-list-filters");
+    expect(html).not.toContain('name="stock"');
+    // The menu's hidden select carries its options in the server HTML, once.
+    expect(html.match(/<option value=""[^>]*>All categories<\/option>/g) ?? [], "one Categories menu in the server HTML").toHaveLength(1);
 
     await page.goto("/en/services");
-    if (!isMobile) {
-      await expect(page.getByRole("complementary", { name: "Filters" }).getByRole("group", { name: "Availability" })).toBeVisible();
-      return;
-    }
-    const drawer = page.getByRole("dialog", { name: "Filters" });
-    // Opened by the click handler: wait until the page is hydrated (the button has React props).
-    const trigger = page.getByRole("button", { name: /^Filters/ });
-    await expect
-      .poll(() => trigger.evaluate((button) => Object.keys(button).some((key) => key.startsWith("__reactProps"))))
-      .toBe(true);
-    await trigger.click();
-    await expect(drawer.getByRole("group", { name: "Availability" })).toBeVisible();
-    await drawer.getByRole("button", { name: "Show results" }).click();
-    await expect(drawer).toBeHidden();
+    await expect(page.getByRole("complementary", { name: "Filters" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Filters/ })).toHaveCount(0);
   });
 });

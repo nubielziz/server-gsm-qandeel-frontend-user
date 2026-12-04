@@ -1,30 +1,22 @@
 // Catalog lookups the API does not offer directly. There is no lookup by service id (handoff §5.2, trap 16), so these
-// read the whole listed catalog (pages of 100, cached like the catalog) and index it. The browsable service list (home and /services) takes its rows and total from the
-// API, which filters, sorts and pages (`GET /store/v1/services`, plan D12); the numbers beside the options (how many
-// services each would show, "In stock only") and the price slider's span are counted here over the cached catalog, with
-// the API's own rules (lib/catalog-facets.ts), because that route has no facet counts. Shared data only.
+// read the whole listed catalog (pages of 100, cached like the catalog) and index it. The services page (`/services`)
+// takes its rows and total from the API, which filters, sorts and pages (`GET /store/v1/services`, plan D12); the page draws
+// no option counts or price slider any more (decision 020), so one tiny read of the unfiltered list only tells it whether
+// anything is listed at all. Shared data only.
 // A text search (feature 29, backend plan §7) is read for the visitor, never from the cache (lib/api/visitor.ts), from
-// the search engine (`GET /store/v1/search`: rows, facet counts, price span, "Did you mean"). When the engine is down the
-// search route answers from the database without facets (`engine: 'fallback'`): the options then come from the cached
-// catalog again, without their numbers.
+// the search engine (`GET /store/v1/search`: rows, how many matches each category holds, "Did you mean"). When the engine is
+// down the search route answers from the database without those counts (`engine: 'fallback'`).
 import { cacheLife, cacheTag } from "next/cache";
 import { listStoreCategories, listStoreServices } from "@/lib/api/public";
 import { MAX_PAGE_SIZE, SEARCH_MAX_PAGE, SEARCH_MAX_PER_PAGE } from "@/lib/api/store-query";
-import type { SearchBody, SearchEngineName, StoreCategory, StoreServiceCard } from "@/lib/api/types";
+import type { SearchEngineName, StoreCategory, StoreServiceCard } from "@/lib/api/types";
 import { searchStore } from "@/lib/api/visitor";
 import {
-  FACET_KEYS,
   clampPage,
   cleanText,
-  collectionFilter,
-  facetOptions,
-  facetOptionsFromCounts,
-  fitPriceRange,
-  inStockCount,
   listFilterArgs,
+  orderPriceRange,
   pageCount,
-  pickCollections,
-  priceBounds,
   requestedPage,
   resolveCategories,
   searchFilterArgs,
@@ -32,9 +24,6 @@ import {
   searchesEngine,
   sortQuery,
   type CategoryEntry,
-  type Collection,
-  type FacetKey,
-  type FacetOption,
   type ListFilter,
   type ListInput,
   type ListSort,
@@ -85,7 +74,7 @@ export async function catalogCounts(): Promise<{ total: number; brands: CatalogC
 }
 
 export type CatalogList = {
-  /** Listed services, whatever the filters (counted over the cached catalog, at most 1000). */
+  /** Listed services, whatever the filters (the `x-total-count` of the unfiltered list; 0 for an empty catalog). */
   catalogSize: number;
   /** Services that pass the filters (the API's `x-total-count`). */
   total: number;
@@ -93,19 +82,18 @@ export type CatalogList = {
   page: number;
   /** The page's rows, filtered, sorted and paged by the API. */
   rows: StoreServiceCard[];
-  /** Each filter field's options with their counts next to the other active filters. */
-  options: Record<FacetKey, FacetOption[]>;
-  /** The categories the API lists, in its order, each with `serviceCount` (no other filter narrows it). */
+  /** The categories the API lists, in its order (the staff's order of the groups), each with `serviceCount`. */
   categories: StoreCategory[];
   /** The `category` values of the URL resolved against `categories` (listed or not). */
   categoryEntries: CategoryEntry[];
-  /** How many services "In stock only" would show next to the other active filters. */
-  inStock: number;
-  /** The price slider's span in whole units of `currency`; null for an empty catalog. */
-  bounds: { min: number; max: number } | null;
-  /** The filter as applied: listed categories only, the price range fitted to `bounds` (an end of the span is "no limit"). */
+  /** The filter as applied: listed categories only, the price range in order. */
   filter: ListFilter;
-  /** Whether the numbers beside the options are real (false on a search the database answered: they are hidden then). */
+  /**
+   * Whether the rows come in the order of the groups: the list was asked for the `group` sort and the API took it. False for every
+   * other sort, a text search, and a backend that answered 422 to `group` (the rows then came in the API's own order).
+   */
+  grouped: boolean;
+  /** Whether the numbers beside the categories are real (false on a search the database answered: it has no counts). */
   counts: boolean;
   /** What only a text search has; null on every other list. */
   search: SearchInfo | null;
@@ -116,17 +104,17 @@ export type SearchInfo = {
   engine: SearchEngineName;
   /** The corrected query ("Did you mean …?"), or null. */
   didYouMean: string | null;
-  /** The IMEI the text holds (the page offers "Check IMEI …"), or null. */
+  /** The IMEI the text holds, or null. */
   imei: string | null;
   /** A price sort or price bounds ran over the best 1000 matches and more matched. */
   truncated: boolean;
 };
 
 /**
- * One page of the browsable service list (home "All services" and `/services`), priced in `currency`, with its filter
- * options. The cached catalog and the category list come first: the request to the API needs the listed category ids
- * and the fitted price range (so every spelling of one filter is one cached request). A page past the end is read again
- * as the last page.
+ * One page of the services list (`/services`), priced in `currency`. The size of the catalog and the category list come first:
+ * the request to the API needs the listed category ids (so every spelling of one filter is one cached request). A page past the end is
+ * read again as the last page. The `group` sort is the default order of a list without a text search; a backend that does not
+ * know it yet answers 422, and the page is then read again without a sort (see `grouped`).
  */
 export async function catalogList(
   currency: string,
@@ -135,17 +123,18 @@ export async function catalogList(
   page: number,
   perPage: number,
 ): Promise<CatalogList> {
-  const [catalog, categories] = await Promise.all([allListedServices(currency), listStoreCategories()]);
-  const bounds = priceBounds(catalog);
+  const [listed, categories] = await Promise.all([listStoreServices({ currency, start: 0, end: 1 }), listStoreCategories()]);
+  const catalogSize = listed.total;
   const { entries, ids } = resolveCategories(input.category, categories);
-  const applied: ListFilter = { ...input, category: ids, ...fitPriceRange(input.min, input.max, bounds) };
+  const applied: ListFilter = { ...input, category: ids, ...orderPriceRange(input.min, input.max) };
   // A text the API normalises to nothing (`&`, `()`, an emoji) is no search: the route would answer 422
   // (backend plan 29 §5.3: `q` is 1-100 characters after normalising), so the page shows the plain list instead.
   if (searchText(applied.q) === "") applied.q = "";
 
-  if (searchesEngine(applied.q)) return searchList({ catalog, categories, entries, applied, bounds, currency, sort, page, perPage });
+  if (searchesEngine(applied.q)) return searchList({ catalogSize, categories, entries, applied, currency, sort, page, perPage });
 
-  // No text search is left here (`applied.q` is ""): the list is the cached one.
+  // No text search is left here (`applied.q` is ""): the list is the cached one. A backend that does not know the `group` sort
+  // yet answers 422: `listStoreServices` then reads the same page without a sort and sets `refused` (decision 020).
   const size = Math.min(Math.max(1, Math.floor(perPage)), MAX_PAGE_SIZE);
   const read = (n: number) => listStoreServices({ currency, ...listFilterArgs(applied), ...sortQuery(sort), start: (n - 1) * size, end: n * size });
   const wanted = requestedPage(page);
@@ -154,51 +143,38 @@ export async function catalogList(
   // Past the end the API answers no rows with the true total; an empty list stays on page 1 without another read.
   if (current !== wanted && result.total > 0) result = await read(current);
 
-  const options = Object.fromEntries(FACET_KEYS.map((key) => [key, facetOptions(catalog, applied, key)])) as Record<FacetKey, FacetOption[]>;
   return {
-    catalogSize: catalog.length,
+    catalogSize,
     total: result.total,
     page: current,
     rows: result.data,
-    options,
     categories,
     categoryEntries: entries,
-    inStock: inStockCount(catalog, applied),
-    bounds,
     filter: applied,
+    grouped: sort === "group" && !result.refused,
     counts: true,
     search: null,
   };
 }
 
 type SearchListInput = {
-  catalog: StoreServiceCard[];
+  catalogSize: number;
   categories: StoreCategory[];
   entries: CategoryEntry[];
   applied: ListFilter;
-  /** The cached catalog's price span (the URL's range is fitted to it before the request). */
-  bounds: { min: number; max: number } | null;
   currency: string;
   sort: ListSort;
   page: number;
   perPage: number;
 };
 
-/** The whole units a price span covers: the lowest price rounded down to the highest rounded up; null when unreadable. */
-function spanOf(range: SearchBody["priceRange"]): { min: number; max: number } | null {
-  if (!range) return null;
-  const min = Math.floor(Number(range.min));
-  const max = Math.ceil(Number(range.max));
-  return Number.isFinite(min) && Number.isFinite(max) && min <= max ? { min, max } : null;
-}
-
 /**
- * One search page from the search engine: its rows and total, the options with the engine's facet counts (each
- * group ignores its own selection), the price slider over the matches (page 1 without a price bound; later pages, a
- * bounded page and the fallback use the catalog's span), "Did you mean", the IMEI intent. Pages stop at 50 (the route's limit). When the database answered
- * (`engine: 'fallback'`, no facets), the options come from the cached catalog with their numbers hidden.
+ * One search page from the search engine: its rows and total, how many matches each category holds (the engine's facet counts,
+ * so the Categories menu shows the numbers of the search and leaves out a group with no match), "Did you mean". Pages stop at 50
+ * (the route's limit). When the database answered (`engine: 'fallback'`, no facets), the categories keep the API's counts and
+ * `counts` is false: the numbers are hidden.
  */
-async function searchList({ catalog, categories, entries, applied, bounds, currency, sort, page, perPage }: SearchListInput): Promise<CatalogList> {
+async function searchList({ catalogSize, categories, entries, applied, currency, sort, page, perPage }: SearchListInput): Promise<CatalogList> {
   const size = Math.min(Math.max(1, Math.floor(perPage)), SEARCH_MAX_PER_PAGE);
   const read = (n: number) =>
     searchStore({ q: cleanText(applied.q), currency, page: n, perPage: size, ...searchFilterArgs(applied), ...searchSortQuery(sort) });
@@ -209,25 +185,18 @@ async function searchList({ catalog, categories, entries, applied, bounds, curre
   if (current !== wanted && result.total > 0) result = await read(current);
 
   const facets = result.engine === "typesense" ? result.facets : null;
-  const options = Object.fromEntries(
-    FACET_KEYS.map((key) => [key, facets ? facetOptionsFromCounts(facets[key], applied[key]) : facetOptions(catalog, applied, key)]),
-  ) as Record<FacetKey, FacetOption[]>;
   // The categories keep the API's order and slugs; on a search their number is how many matches each holds.
   const matches = facets ? new Map(facets.category.map((category) => [category.id, category.count])) : null;
   const counted = matches ? categories.map((category) => ({ ...category, serviceCount: matches.get(category.id) ?? 0 })) : categories;
   return {
-    catalogSize: catalog.length,
+    catalogSize,
     total: result.total,
     page: current,
     rows: Array.isArray(result.hits) ? result.hits : [],
-    options,
     categories: counted,
     categoryEntries: entries,
-    inStock: facets ? facets.availability.in_stock : inStockCount(catalog, applied),
-    // The span over the matches only while no price bound is applied: §5.3 does not say whether `priceRange` ignores
-    // minPrice/maxPrice, and a span cut to the bound would make its end "no limit" (list-filters), dropping the bound.
-    bounds: (current === 1 && applied.min === null && applied.max === null ? spanOf(result.priceRange) : null) ?? bounds,
     filter: applied,
+    grouped: false,
     counts: facets !== null,
     search: {
       engine: result.engine,
@@ -236,36 +205,6 @@ async function searchList({ catalog, categories, entries, applied, bounds, curre
       truncated: Boolean(result.truncated),
     },
   };
-}
-
-/** How many services a featured collection's home card lists. */
-export const COLLECTION_PEEK = 3;
-
-/** A featured collection with the services its home card lists. */
-export type FeaturedCollection = Collection & {
-  /** Its best sellers (at most `COLLECTION_PEEK`): the API's `popular` sort filtered by the collection. */
-  top: StoreServiceCard[];
-};
-
-/**
- * The featured collections, each with its lowest card price and its best sellers in `currency`. The groups and their
- * counts come from the cached catalog; the best sellers from one small cached list read per collection, because the
- * cards carry no sales number.
- */
-export async function catalogCollections(currency: string): Promise<FeaturedCollection[]> {
-  const collections = pickCollections(await allListedServices(currency));
-  return Promise.all(
-    collections.map(async (collection) => {
-      const list = await listStoreServices({
-        currency,
-        ...collectionFilter(collection),
-        ...sortQuery("popular"),
-        start: 0,
-        end: COLLECTION_PEEK,
-      });
-      return { ...collection, top: list.data };
-    }),
-  );
 }
 
 /** The lowest listed price in `currency` (what its card shows: no tax), or null for an empty catalog. */

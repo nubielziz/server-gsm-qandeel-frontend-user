@@ -5,8 +5,12 @@
 import { listQuery, type QueryInput } from "./query";
 import type { ServiceAvailability, ServiceType } from "./types";
 
-/** Sorts the route accepts (`_sort`): `featured`, `sort`, `title`, `popular` (best sellers), `listedAt` (new arrivals), `price`. */
-export type ServiceSort = "featured" | "sort" | "title" | "popular" | "listedAt" | "price";
+/**
+ * Sorts the route accepts (`_sort`): `featured`, `sort`, `title`, `popular` (best sellers), `listedAt` (new arrivals), `price` and
+ * `group` (the rows in the order of the groups, the order `GET /store/v1/categories` lists them in, then the staff's order inside
+ * a group; backend decision 090). A backend released before `group` answers 422 to it (lib/catalog.ts `catalogList` reads again without it).
+ */
+export type ServiceSort = "featured" | "sort" | "title" | "popular" | "listedAt" | "price" | "group";
 
 export type ServiceListArgs = {
   /** ISO code of the currency to price in (one `GET /store/v1/config` lists). */

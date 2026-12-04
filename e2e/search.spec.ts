@@ -6,7 +6,7 @@
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { go } from "./helpers";
+import { categoryField, go, openMenu } from "./helpers";
 
 const SUGGEST = "/store/v1/search/suggest";
 const LABEL = "Search services";
@@ -272,33 +272,34 @@ test.describe("results page", () => {
     await expect(main.getByRole("article").filter({ hasText: "Samsung Info (KG / FRP / Region)" })).toHaveCount(1);
   });
 
-  test("Best match is the default sort of a search, Featured is not offered; the page is noindex", async ({ page }) => {
+  test("a search is one flat list in Best match order and the page is noindex; the plain catalog is grouped and indexable", async ({ page }) => {
     await page.goto("/en/services?q=unlock");
-    const sort = page.getByLabel("Sort by");
-    await expect(sort).toHaveValue("relevance");
-    await expect(sort.locator("option").first()).toHaveText("Best match");
-    await expect(sort.locator("option", { hasText: "Featured" })).toHaveCount(0);
+    const main = page.locator("main");
+    await expect(main.getByRole("article").first()).toBeVisible();
+    // One flat panel (its own hidden heading, no group panels, no sort control); "Best match" is the default, so it has no chip.
+    await expect(main.getByRole("heading", { level: 2 })).toHaveText(["Services"]);
+    await expect(page.getByLabel("Sort by")).toHaveCount(0);
+    await expect(main.getByRole("link", { name: /^Remove filter: Sorted by/ })).toHaveCount(0);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-    // The plain catalog keeps Featured and stays indexable.
+    // The plain catalog shows its groups (each with a link to the group alone) and stays indexable.
     await page.goto("/en/services");
-    await expect(page.getByLabel("Sort by")).toHaveValue("featured");
+    await expect(main.getByRole("link", { name: /^View group/ }).first()).toBeVisible();
     await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);
   });
 
-  test("facet counts come from the search route: the sidebar's brand numbers are its facet counts", async ({ page, request, isMobile }) => {
+  test("the Categories menu of a search shows how many matches each group has: the search route's category facet counts", async ({ page, request }) => {
     const res = await request.get("/store/v1/search?q=unlock&currency=USD");
     expect(res.status(), await res.text()).toBe(200);
-    const body = (await res.json()) as { engine: string; facets: { brand: { value: string; count: number }[] } | null };
+    const body = (await res.json()) as { engine: string; facets: { category: { id: number; name: string; count: number }[] } | null };
     expect(body.engine).toBe("typesense");
-    const brands = body.facets?.brand ?? [];
-    expect(brands.length).toBeGreaterThan(0);
+    const categories = (body.facets?.category ?? []).filter((category) => category.count > 0);
+    expect(categories.length).toBeGreaterThan(0);
 
     await page.goto("/en/services?q=unlock");
-    if (isMobile) await page.getByRole("button", { name: /^Filters/ }).click();
-    const filters = isMobile ? page.getByRole("dialog", { name: "Filters" }) : page.getByRole("complementary", { name: "Filters" });
-    const group = filters.getByRole("group", { name: "Brand" });
-    for (const brand of brands.slice(0, 6)) {
-      await expect(group.getByRole("checkbox", { name: new RegExp(`^${brand.value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\(${brand.count}\\)`) })).toBeVisible();
+    const list = await openMenu(categoryField(page.locator("main")));
+    await expect(list.getByRole("option").first()).toContainText("All categories");
+    for (const category of categories.slice(0, 6)) {
+      await expect(list.getByRole("option", { name: new RegExp(`^${category.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*${category.count.toLocaleString("en-US")}`) })).toBeVisible();
     }
   });
 

@@ -1207,64 +1207,6 @@
     visibility: hidden;
   }
 
-  /* Two-thumb range (components/ui/range-slider.tsx): two native range inputs on one 20px-high track. Only the thumbs
-     take the pointer, so either can be dragged; the bar between them is drawn by the component. */
-  .range-input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 20px;
-    margin: 0;
-    background: transparent;
-    pointer-events: none;
-    appearance: none;
-    -webkit-appearance: none;
-  }
-  .range-input::-webkit-slider-runnable-track {
-    height: 20px;
-    background: transparent;
-  }
-  .range-input::-moz-range-track {
-    height: 20px;
-    background: transparent;
-  }
-  .range-input::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    pointer-events: auto;
-    width: 18px;
-    height: 18px;
-    margin-top: 1px;
-    border: 2px solid var(--color-primary);
-    border-radius: 9999px;
-    background: var(--color-surface);
-    box-shadow: var(--shadow-card);
-    cursor: grab;
-  }
-  .range-input::-moz-range-thumb {
-    pointer-events: auto;
-    width: 14px;
-    height: 14px;
-    border: 2px solid var(--color-primary);
-    border-radius: 9999px;
-    background: var(--color-surface);
-    cursor: grab;
-  }
-  .range-input:active::-webkit-slider-thumb {
-    cursor: grabbing;
-  }
-  .range-input:focus-visible {
-    outline: none;
-  }
-  .range-input:focus-visible::-webkit-slider-thumb {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-  }
-  .range-input:focus-visible::-moz-range-thumb {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-  }
-
   /* Native <dialog>: shared base for Drawer and Modal (see components/ui/dialog.tsx). */
   .dialog {
     padding: 0;

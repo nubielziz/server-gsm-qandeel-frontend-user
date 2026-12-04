@@ -182,7 +182,7 @@ test.describe("sections", () => {
       // With cacheComponents the home page stays in the DOM, hidden, after the navigation: controls are found by role.
       await viewAll.click();
       await expect(page).toHaveURL(/\/en\/services\?sort=popular$/);
-      await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveValue("popular");
+      await expect(page.getByRole("link", { name: "Remove filter: Sorted by: Best sellers" })).toBeVisible();
       await expect(page.getByRole("article").first()).toBeVisible();
     });
   });

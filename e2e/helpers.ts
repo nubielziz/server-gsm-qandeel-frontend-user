@@ -34,6 +34,41 @@ export async function chooseCountry(field: Locator, code?: string): Promise<stri
   return field.locator("xpath=following-sibling::select").inputValue();
 }
 
+/**
+ * The Categories menu of the services page (`components/ui/search-select.tsx`): the button a person uses, a combobox named by the
+ * field's label. The `<select name="category">` next to it is hidden and carries the value; nobody clicks it.
+ * @param name the field's label (default "Category")
+ */
+export function categoryField(scope: Page | Locator, name = "Category"): Locator {
+  return scope.getByRole("combobox", { name, exact: true });
+}
+
+/**
+ * The open panel of a menu field: its list of options. Opens the panel when it is closed.
+ * @param field a `SearchSelect` button (`categoryField`)
+ */
+export async function openMenu(field: Locator): Promise<Locator> {
+  // The button names its panel only once the page's script runs: a click before that would be lost.
+  await expect(field).toHaveAttribute("popovertarget", /.+/);
+  if ((await field.getAttribute("aria-expanded")) !== "true") await field.click();
+  await expect(field).toHaveAttribute("aria-expanded", "true");
+  const listId = await field.getAttribute("aria-controls");
+  return field.page().locator(`[id="${listId}"]`);
+}
+
+/**
+ * Chooses an option of a menu the way a person does: opens the field's panel and takes the option whose label is `label`
+ * ("All categories" or a group's name). Choosing goes to the page at once, so the field is drawn again by the new page: read the
+ * result from the URL, not from the field.
+ *
+ * @param field the menu button (`categoryField`)
+ * @param label the option's whole label, as the panel shows it
+ */
+export async function chooseCategory(field: Locator, label: string): Promise<void> {
+  const list = await openMenu(field);
+  await list.getByRole("option").filter({ has: field.page().getByText(label, { exact: true }) }).click();
+}
+
 /** Credentials of an account. */
 export interface Credentials {
   email: string;

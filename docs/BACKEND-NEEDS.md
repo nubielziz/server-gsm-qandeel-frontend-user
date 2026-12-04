@@ -30,7 +30,7 @@ several services, favourites, customer wallet (phase 2W), notification feed, soc
   codes ≥ the service's minimum quantity), optionally a capped `stock` (0–99) so exact inventory is not exposed; and a
   filter `availability=in_stock` on `GET /store/v1/services`. The cached store reads must change when codes are added
   or sold.
-- **Storefront:** an "Availability" group in `components/store/list-filters.tsx` (+ an `inStock` flag in `ListFilter`,
+- **Storefront:** an "Availability" group in the list's filter sidebar (the sidebar went with decision 020; + an `inStock` flag in `ListFilter`,
   `lib/catalog-facets.ts`) and an "In stock" mark on `ServiceCard`. About an hour of work once the field exists.
 
 ## 2. Categories on store cards

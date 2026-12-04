@@ -1,18 +1,14 @@
-// Faceted browsing of the listed catalog. Two halves that must agree (plan D12):
-// - the rows and their total of the browsable service list (home "All services" and `/services`) come from the API
-//   (`GET /store/v1/services`: type, category, brand, carrier, country, availability, price range, text search, sorts,
-//   paging); this file builds that request from the visitor's URL (`listFilterArgs`, `sortQuery`) and keeps the paging
-//   inside what the API accepts (`requestedPage`, `clampPage`);
-// - the option lists (how many services each option would show, the "In stock only" count) and the price slider's span
-//   are worked out in memory over the cards that lib/catalog.ts reads (cached): the API has no facet counts (handoff
-//   §1.7). `passes` follows the API's own rules (brand, carrier, country: exact, case-insensitive; `q` over title,
-//   summary, brand and carrier; the price range inclusive, no tax), so a count equals the total the API would answer.
-// A text search (feature 29) asks the search route instead (`searchFilterArgs`, `searchSortQuery`; options from
-// its facet counts, `facetOptionsFromCounts`) and has its own sorts ("Best match" first, no "Featured").
-// Also the "Featured collections" of the home page. Pure functions: unit-tested, safe anywhere.
+// Reading the URL of the services list and building its API requests. Pure functions: unit-tested, safe anywhere.
+// - The rows and their total of `/services` come from the API (`GET /store/v1/services`: type, category, brand, carrier,
+//   country, availability, price range, sorts, paging); this file builds that request from the visitor's URL
+//   (`listFilterArgs`, `sortQuery`) and keeps the paging inside what the API accepts (`requestedPage`, `clampPage`).
+// - The page draws no filter controls but the search box and the Categories menu (decision 020), yet a link may still carry
+//   `stock`, `type`, `brand`, `network`, `country`, `min`, `max` and `sort` (the header's type row, the home page's quick links
+//   and brand tiles): the page reads and sends them, and shows each as a chip.
+// - A text search (feature 29) asks the search route instead (`searchFilterArgs`, `searchSortQuery`) and has its own sorts
+//   ("Best match" first, no group order).
 import type { ServiceListArgs, StoreSearchArgs } from "@/lib/api/store-query";
-import type { SearchFacetCount, ServiceType, StoreCategory, StoreServiceCard } from "@/lib/api/types";
-import { compareMoney } from "@/lib/format";
+import type { ServiceType, StoreCategory } from "@/lib/api/types";
 import { searchText } from "@/lib/search/terms";
 
 /** The card fields the list can be filtered by; each is a query parameter that may repeat (`brand=A&brand=B`). */
@@ -37,31 +33,11 @@ export type ListInput = Omit<ListFilter, "category"> & { category: string[] };
 
 export const NO_FILTER: ListFilter = { q: "", min: null, max: null, category: [], inStock: false, type: [], brand: [], network: [], country: [] };
 
-export type FacetOption = {
-  /** The value as the catalog spells it (sent back as the query parameter). */
-  value: string;
-  /** How many services the list would show with this option and the other active filters. */
-  count: number;
-  selected: boolean;
-};
-
 /**
  * The service types the API knows (`type` filter values). A type staff hid answers an empty list, never an error, so a link that
- * names one is still read; the filter panel offers only the types on show (`typesOnShow`).
+ * names one is still read (and shows as a chip the visitor can remove).
  */
 export const SERVICE_TYPES: readonly ServiceType[] = ["imei", "server", "rent", "remote", "file"];
-
-/**
- * The options of the type filter that the shop shows (decision 015): the ones whose type is on show. A selected hidden type
- * (a link that names it) is not offered: its chip stays so the visitor can remove it, and the next filter change drops it.
- * @param shown the types on show (`ShopSettings.serviceTypes`)
- */
-export function typesOnShow(options: readonly FacetOption[], shown: readonly string[]): FacetOption[] {
-  return options.filter((option) => shown.includes(option.value));
-}
-
-const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-const units = (n: number) => `${n}.0000`;
 
 /**
  * Text from the URL without control characters. The API answers 500 to a NUL byte in `q`, `brand` or `network` (the
@@ -71,92 +47,13 @@ export function cleanText(value: string): string {
   return value.replace(/[\u0000-\u001f\u007f]/g, "").trim();
 }
 
-/** The API's text search (handoff §5 #2): a case-insensitive "contains" over the title, summary, brand and carrier. */
-export function matchesQuery(row: StoreServiceCard, q: string): boolean {
-  const needle = q.trim().toLowerCase();
-  if (!needle) return true;
-  return [row.title, row.summary, row.brand, row.network].some((field) => field.toLowerCase().includes(needle));
-}
-
-/** Whether the card's price (what it shows: no tax) is inside the range. */
-function inPriceRange(row: StoreServiceCard, filter: ListFilter): boolean {
-  if (filter.min !== null && compareMoney(row.price.gross, units(filter.min)) < 0) return false;
-  if (filter.max !== null && compareMoney(row.price.gross, units(filter.max)) > 0) return false;
-  return true;
-}
-
-/** Whether a card passes the filter, leaving one field out (the options of a field must not be narrowed by itself). */
-function passes(row: StoreServiceCard, filter: ListFilter, except?: FacetKey): boolean {
-  if (!matchesQuery(row, filter.q) || !inPriceRange(row, filter)) return false;
-  if (filter.category.length > 0 && !filter.category.includes(row.category.id)) return false;
-  if (filter.inStock && row.availability !== "in_stock") return false;
-  return FACET_KEYS.every((key) => key === except || filter[key].length === 0 || filter[key].some((value) => same(row[key], value)));
-}
-
-/** The cards that pass every active filter, in their order: what the API's own filters keep (the rows themselves come from the API). */
-export function filterRows(rows: StoreServiceCard[], filter: ListFilter): StoreServiceCard[] {
-  return rows.filter((row) => passes(row, filter));
-}
-
 /**
- * How many services "In stock only" would show next to the other active filters (the category, price range and search
- * included): the number beside the checkbox, and the list's total once the box is ticked. Never a stock level.
+ * A price range from the URL with its ends in order: a reversed range is turned round (the API answers 422 to a `maxPrice` below
+ * `minPrice`), and a lowest price of 0 is no bound. Every spelling of one range is then one request (and one cache entry).
  */
-export function inStockCount(rows: StoreServiceCard[], filter: ListFilter): number {
-  return filterRows(rows, { ...filter, inStock: true }).length;
-}
-
-/**
- * The options of one field with how many services each would show next to the other active filters (the category,
- * availability, price range and the search included): most first, then by name. Options that would show nothing are
- * left out, except selected ones (a typed or outdated link).
- */
-export function facetOptions(rows: StoreServiceCard[], filter: ListFilter, key: FacetKey): FacetOption[] {
-  const counts = new Map<string, { value: string; count: number }>();
-  for (const row of rows) {
-    const value = row[key];
-    if (!value || !passes(row, filter, key)) continue;
-    const id = value.toLowerCase();
-    const entry = counts.get(id);
-    if (entry) entry.count += 1;
-    else counts.set(id, { value, count: 1 });
-  }
-  const options = [...counts.values()].map(({ value, count }) => ({
-    value,
-    count,
-    selected: filter[key].some((selected) => same(value, selected)),
-  }));
-  for (const selected of filter[key]) {
-    if (!options.some((option) => same(option.value, selected))) options.push({ value: selected, count: 0, selected: true });
-  }
-  return options.sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
-}
-
-/** The whole units the price slider spans: the lowest card price rounded down to the highest rounded up. */
-export function priceBounds(rows: StoreServiceCard[]): { min: number; max: number } | null {
-  if (rows.length === 0) return null;
-  let low = Infinity;
-  let high = -Infinity;
-  for (const row of rows) {
-    const price = Number(row.price.gross);
-    if (price < low) low = price;
-    if (price > high) high = price;
-  }
-  return { min: Math.floor(low), max: Math.ceil(high) };
-}
-
-/**
- * A price range from the URL, fitted to the slider: a reversed range is turned round first (the API answers 422 to a
- * `maxPrice` below `minPrice`), then each end is held inside the catalog's span, and an end at the span's edge means "no
- * limit". Fitted values keep the request (and its cache entry) the same for every spelling of the same range.
- */
-export function fitPriceRange(min: number | null, max: number | null, bounds: { min: number; max: number } | null): { min: number | null; max: number | null } {
-  if (!bounds) return { min: null, max: null };
+export function orderPriceRange(min: number | null, max: number | null): { min: number | null; max: number | null } {
   const [from, to] = min !== null && max !== null && min > max ? [max, min] : [min, max];
-  const inside = (n: number) => Math.min(Math.max(n, bounds.min), bounds.max);
-  const low = from === null ? null : inside(from);
-  const high = to === null ? null : inside(to);
-  return { min: low === null || low <= bounds.min ? null : low, max: high === null || high >= bounds.max ? null : high };
+  return { min: from === 0 ? null : from, max: to };
 }
 
 /**
@@ -225,11 +122,15 @@ export function resolveCategories(raw: readonly string[], categories: readonly C
 
 // ── Sorts
 
-/** The sorts of the toolbar. `featured` is the default and sends no `_sort` (the API's own order). */
-export const LIST_SORTS = ["featured", "popular", "newest", "price_asc", "price_desc", "title"] as const;
+/**
+ * The sorts of a list without a text search (decision 020). `group` is the default: the rows in the order of the groups, one
+ * panel per group (`sortQuery` asks the API for `_sort=group`); the others show one flat panel. No sort control is drawn: a link
+ * names one (`?sort=popular`) and the page shows it as a chip. An old `?sort=featured` is no sort any more: the default applies.
+ */
+export const LIST_SORTS = ["group", "popular", "newest", "price_asc", "price_desc", "title"] as const;
 /**
  * The sorts of a page with a text search (backend plan 29 §7): "Best match" (`relevance`) first and the
- * default, so it never shows in the URL; "Featured" is not offered there.
+ * default, so it never shows in the URL; the group order is not offered there.
  */
 export const SEARCH_SORTS = ["relevance", "popular", "newest", "price_asc", "price_desc", "title"] as const;
 export type ListSort = (typeof LIST_SORTS)[number] | (typeof SEARCH_SORTS)[number];
@@ -250,7 +151,7 @@ export function sortsFor(search: boolean): readonly ListSort[] {
 
 /** The sort a page uses when the URL names none (and leaves out of its links). */
 export function defaultSort(search: boolean): ListSort {
-  return search ? "relevance" : "featured";
+  return search ? "relevance" : "group";
 }
 
 /** The `sort` value of the URL; anything the page does not offer is its default. */
@@ -258,9 +159,14 @@ export function parseSort(value: string, search = false): ListSort {
   return (sortsFor(search) as readonly string[]).includes(value) ? (value as ListSort) : defaultSort(search);
 }
 
-/** What a sort asks the API for (`_sort` and `_order`): best sellers = `popular` desc, new arrivals = `listedAt` desc. */
+/**
+ * What a sort asks the API for (`_sort` and `_order`): the group order = `group` asc, best sellers = `popular` desc, new
+ * arrivals = `listedAt` desc.
+ */
 export function sortQuery(sort: ListSort): Pick<ServiceListArgs, "sort" | "order"> {
   switch (sort) {
+    case "group":
+      return { sort: "group", order: "asc" };
     case "popular":
       return { sort: "popular", order: "desc" };
     case "newest":
@@ -271,13 +177,12 @@ export function sortQuery(sort: ListSort): Pick<ServiceListArgs, "sort" | "order
       return { sort: "price", order: "desc" };
     case "title":
       return { sort: "title", order: "asc" };
-    case "featured":
     case "relevance":
       return {};
   }
 }
 
-/** The same for the search route (`sort`/`order`): best match sends nothing. */
+/** The same for the search route (`sort`/`order`): best match sends nothing, and the search route has no group order. */
 export function searchSortQuery(sort: ListSort): Pick<StoreSearchArgs, "sort" | "order"> {
   switch (sort) {
     case "popular":
@@ -290,7 +195,7 @@ export function searchSortQuery(sort: ListSort): Pick<StoreSearchArgs, "sort" | 
       return { sort: "price", order: "desc" };
     case "title":
       return { sort: "title", order: "asc" };
-    case "featured":
+    case "group":
     case "relevance":
       return {};
   }
@@ -330,25 +235,6 @@ export function searchFilterArgs(filter: ListFilter): Omit<StoreSearchArgs, "q" 
   return { type, categoryId, brand, network, country, minPrice, maxPrice, availability: filter.inStock ? "in_stock" : undefined };
 }
 
-/**
- * The options of one field from the search route's facet counts (`value` = what the catalog spells: a brand or carrier
- * label, an ISO country code, a service type), most first, then by name. Selected values the facets lack stay, with 0.
- */
-export function facetOptionsFromCounts(counts: readonly SearchFacetCount[], selected: readonly string[]): FacetOption[] {
-  const merged = new Map<string, { value: string; count: number }>();
-  for (const { value, count } of counts) {
-    if (!value || !Number.isFinite(count) || count <= 0) continue;
-    const entry = merged.get(value.toLowerCase());
-    if (entry) entry.count += count;
-    else merged.set(value.toLowerCase(), { value, count });
-  }
-  const options = [...merged.values()].map(({ value, count }) => ({ value, count, selected: selected.some((s) => same(value, s)) }));
-  for (const value of selected) {
-    if (!options.some((option) => same(option.value, value))) options.push({ value, count: 0, selected: true });
-  }
-  return options.sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
-}
-
 // ── Paging
 
 /** The highest page served: the API refuses a `_start` above 10 000 000, and nobody pages that far. */
@@ -368,75 +254,4 @@ export function pageCount(total: number, perPage: number): number {
 /** A page past the end becomes the last one. */
 export function clampPage(page: number, total: number, perPage: number): number {
   return Math.min(requestedPage(page), pageCount(total, perPage));
-}
-
-// ── Featured collections
-
-export type CollectionKind = Exclude<FacetKey, "type">;
-
-export type Collection = {
-  kind: CollectionKind;
-  /** The brand or carrier name, or the ISO country code. */
-  value: string;
-  count: number;
-  /** The lowest card price of the group (in the rows' currency, no tax). */
-  from: StoreServiceCard["price"];
-};
-
-/** Brands first, then countries, then carriers when groups are the same size. */
-const KIND_ORDER: readonly CollectionKind[] = ["brand", "country", "network"];
-
-export type CollectionOptions = {
-  /** How many collections at most (default 3). */
-  limit?: number;
-  /** How many of one kind at most (default 2), so the row mixes brands, countries and carriers. */
-  perKind?: number;
-  /** The smallest group that makes a collection (default 2 services). */
-  min?: number;
-};
-
-/** The list filter of a collection (`{ brand }`, `{ country }` or `{ network }`): what its catalog link sets too. */
-export function collectionFilter(collection: Pick<Collection, "kind" | "value">): Pick<ServiceListArgs, CollectionKind> {
-  switch (collection.kind) {
-    case "brand":
-      return { brand: collection.value };
-    case "country":
-      return { country: collection.value };
-    case "network":
-      return { network: collection.value };
-  }
-}
-
-/** The featured collections: the brands, countries and carriers with the most services, each with its lowest price. */
-export function pickCollections(rows: StoreServiceCard[], { limit = 3, perKind = 2, min = 2 }: CollectionOptions = {}): Collection[] {
-  const groups = new Map<string, Collection>();
-  for (const row of rows) {
-    for (const kind of KIND_ORDER) {
-      const value = row[kind];
-      if (!value) continue;
-      const id = `${kind}:${value.toLowerCase()}`;
-      const group = groups.get(id);
-      if (!group) groups.set(id, { kind, value, count: 1, from: row.price });
-      else {
-        group.count += 1;
-        if (compareMoney(row.price.gross, group.from.gross) < 0) group.from = row.price;
-      }
-    }
-  }
-  const ranked = [...groups.values()]
-    .filter((group) => group.count >= min)
-    .sort(
-      (a, b) =>
-        b.count - a.count || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.value.localeCompare(b.value),
-    );
-  const picked: Collection[] = [];
-  const taken = new Map<CollectionKind, number>();
-  for (const group of ranked) {
-    if (picked.length >= limit) break;
-    const n = taken.get(group.kind) ?? 0;
-    if (n >= perKind) continue;
-    taken.set(group.kind, n + 1);
-    picked.push(group);
-  }
-  return picked;
 }

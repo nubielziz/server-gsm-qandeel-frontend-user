@@ -1,29 +1,28 @@
-// The browsable service list shared by the home page ("All services", mockup "All Products") and the catalog page
-// (`/services`): on the catalog a filter sidebar (Categories with how many services each has, "In stock only", a price
-// range, service type, brand, carrier and country, each option with how many services it would leave; a drawer on
-// phones), a search box, a sort control, chips, the cards and page links. The home list has no filter panel: its
-// "Filters" button is a link to the catalog with the same filters (owner decision, plan P3.4).
-// One filter form in the HTML (plan P3.4): the sidebar's (`lg` up). The phone drawer mounts its own copy when it first
-// opens (`LazyListFilters`), so its trigger is a plain click handler (`native={false}`: before hydration the drawer is
-// empty). Without JavaScript the drawer cannot open: a <noscript> style shows the sidebar on phones too, above the list. The rows and their total come from the API, which filters,
-// sorts and pages (lib/catalog.ts `catalogList`); the numbers beside the options are counted over the cached catalog.
+// The services page's list (`/services`, decision 020): a search box with a Categories menu to its right, the chips of the filters
+// that are active, the count line, then the services and the page links, across the full width of the page. There is no filter
+// sidebar, no phone drawer and no sort control. The other filters and the sort still work, from the URL only (the header's type links,
+// the home page's best-seller and new-arrival links, the brand tiles), and each shows as a chip that removes it (the sort too:
+// "Sorted by: Best sellers").
+// In the default order (no text search, no sort named) the services come under their groups: one panel per group with the group's
+// name, its service type and a link to that group alone (service-groups.tsx `GroupedRows`). An explicit sort or a text search shows
+// one flat panel, each row with its group's name under the title (`FlatRows`). A row is service-row.tsx. A page holds 100 services (48
+// of a search); the page links stay below the list. The rows and their total come from the API, which filters, sorts and pages
+// (lib/catalog.ts `catalogList`).
 // Its state is the page URL (`?category=4-carrier-unlock&stock=1&type=imei&brand=Apple&brand=Samsung&max=20&sort=popular&page=2`):
-// it works without JavaScript and can be shared. It reads `searchParams` and the currency cookie, so render it inside
-// <Suspense>. Availability is only ever "in stock" or not: no stock level exists anywhere.
-// A list with a text search is a search-engine page (feature 29, lib/catalog.ts `searchList`): rows and
-// option counts from `GET /store/v1/search`, "Best match" as the default sort (no "Featured"), "Did you mean …?", a
-// "Check IMEI" link for an IMEI, an empty state with popular searches, a quiet note while the database answers instead
-// of the engine (counts hidden then), and a note when a price sort covers only the best 1000 matches.
+// it works without JavaScript and can be shared. It reads `searchParams` and the currency cookie, so render it inside <Suspense>.
+// Availability is only ever "in stock" or not: no stock level exists anywhere.
+// A list with a text search is a search-engine page (feature 29, lib/catalog.ts `searchList`): rows and per-category counts from
+// `GET /store/v1/search`, "Best match" as the default sort, "Did you mean …?", an empty state with popular searches, a quiet note
+// while the database answers instead of the engine (counts hidden then), and a note when a price sort covers only the best 1000 matches.
 import Link from "next/link";
-import { Info, PackageSearch, SlidersHorizontal } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Info, PackageSearch } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DialogClose, DialogTrigger, Drawer } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination, pageHref } from "@/components/ui/pagination";
+import type { SearchSelectOption } from "@/components/ui/search-select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SEARCH_MAX_PAGE } from "@/lib/api/store-query";
+import { MAX_PAGE_SIZE, SEARCH_MAX_PAGE, SEARCH_MAX_PER_PAGE } from "@/lib/api/store-query";
 import type { ServiceType } from "@/lib/api/types";
 import { catalogList } from "@/lib/catalog";
 import {
@@ -33,8 +32,6 @@ import {
   defaultSort,
   parseSort,
   searchesEngine,
-  sortsFor,
-  typesOnShow,
   type FacetKey,
   type ListInput,
   type ListSort,
@@ -49,46 +46,20 @@ import { store } from "@/lib/i18n/messages/store";
 import { resultsHref } from "@/lib/search/options";
 import { popularSearches } from "@/lib/search/popular";
 import { sitePath } from "@/lib/site-path";
-import { getShopSettings } from "@/lib/store/read-shop-settings";
 import { ActiveFilters, type FilterChip } from "./active-filters";
 import { serviceCardLabels } from "./card-labels";
-import { LazyListFilters, ListFilters, type FilterGroup, type ListFiltersProps } from "./list-filters";
 import { ListToolbar } from "./list-toolbar";
 import { allParams, firstParam, intParam, type SearchParams } from "./search-params";
-import { ServiceCard, ServiceCardMini, ServiceCardMiniSkeleton, ServiceCardSkeleton } from "./service-card";
+import { FlatRows, GroupedRows } from "./service-groups";
+import { ServiceRowSkeleton } from "./service-row";
 
-export type ServiceListConfig = {
-  /** The page's path after the language: "" (home) or "/services". */
-  path: "" | "/services";
-  perPage: number;
-  /** Ends the search, chip and page links (`#all-services`) so the list's top comes into view; "" for none. */
-  hash: string;
-  /** `mini`: dense cards, 4 a row (home). `full`: ServiceCard, 3 a row (catalog). */
-  cards: "mini" | "full";
-  /**
-   * Id of the phone filter drawer (unique on the page): the list has the filter panel (sidebar from `lg` up, drawer
-   * below). Left out (the home page): no panel, and "Filters" links to the catalog page with the same filters.
-   */
-  drawerId?: string;
-};
+/** Services on a page of the list: the API's largest page. */
+export const LIST_PAGE_SIZE = MAX_PAGE_SIZE;
+/** Services on a page of a text search: the search route's largest page. */
+export const SEARCH_PAGE_SIZE = SEARCH_MAX_PER_PAGE;
 
 /** The list's query parameters, as its links keep them (empty ones are left out). */
 export type ListState = Record<"q" | "min" | "max" | "sort" | "stock", string | undefined> & Record<FacetKey | "category", string[]>;
-
-/** The list beside its filter sidebar (`lg` up); without a panel the list alone. */
-const LAYOUT = { panel: "grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start", none: "grid gap-6" } as const;
-
-/**
- * Without JavaScript the drawer cannot open and holds no form: show the sidebar (`data-list-filters-aside`) at every
- * width and hide the drawer's trigger (`data-list-filters-trigger`). Not in a cascade layer, so it wins over the
- * `hidden` / `lg:block` utilities (Tailwind's `@layer utilities`).
- */
-const NO_SCRIPT_CSS = "[data-list-filters-aside]{display:block}[data-list-filters-trigger]{display:none}";
-/** The cards' grids. `reveal-grid`: cards below the fold fade and rise in as they scroll into view (globals.css). */
-const GRIDS = {
-  mini: "reveal-grid grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4",
-  full: "reveal-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-3",
-} as const;
 
 /** The URL as a filter request. Text goes through `cleanText`: the API answers 500 to a NUL byte, and the page must not break on a crafted link. */
 function readInput(params: SearchParams): ListInput {
@@ -106,24 +77,20 @@ function readInput(params: SearchParams): ListInput {
   };
 }
 
-/** A price held inside the slider's span. */
-function clamp(n: number, bounds: { min: number; max: number }): number {
-  return Math.min(Math.max(n, bounds.min), bounds.max);
-}
-
-/** Reads the URL, the API and the catalog and prepares everything the list shows (and `catalogSize`, 0 for an empty catalog). */
-export async function loadServiceList(searchParams: Promise<SearchParams>, config: ServiceListConfig) {
+/** Reads the URL and the API and prepares everything the list shows (`list.catalogSize` is 0 for an empty catalog). */
+export async function loadServiceList(searchParams: Promise<SearchParams>) {
   const params = await searchParams;
-  const [currency, shop] = await Promise.all([getCurrency(), getShopSettings()]);
+  const currency = await getCurrency();
   const t = store;
   const c = common;
   const s = searchMessages;
   const input = readInput(params);
-  // A text search is answered by the search engine: "Best match" is its default sort and "Featured" goes.
+  // A text search is answered by the search engine: "Best match" is its default sort and the group order goes.
   const searching = searchesEngine(input.q);
   const sort: ListSort = parseSort(firstParam(params.sort), searching);
-  const list = await catalogList(currency.code, input, sort, Number(firstParam(params.page, 12)) || 1, config.perPage);
-  const { filter, bounds } = list;
+  const perPage = searching ? SEARCH_PAGE_SIZE : LIST_PAGE_SIZE;
+  const list = await catalogList(currency.code, input, sort, Number(firstParam(params.page, 12)) || 1, perPage);
+  const { filter } = list;
   // Nothing matched a search: offer the popular searches (a cached shared read; [] when it cannot be read).
   const popular = list.search && list.total === 0 ? await popularSearches() : [];
 
@@ -139,49 +106,12 @@ export async function loadServiceList(searchParams: Promise<SearchParams>, confi
     max: filter.max === null ? undefined : String(filter.max),
     sort: sort === defaultSort(searching) ? undefined : sort,
   };
-  const base = sitePath(config.path || undefined);
-  const href = (change: Partial<ListState>) => pageHref(base, { ...state, ...change }, 1) + config.hash;
+  const base = sitePath("/services");
+  const href = (change: Partial<ListState>) => pageHref(base, { ...state, ...change }, 1);
   // Isolated left-to-right (LRI … PDI) inside the chip's sentence, so "15 US$" keeps its order.
   const money = (n: number) => `⁦${formatMoney(String(n), currency.code, 0)}⁩`;
   const label = (key: FacetKey, value: string) =>
     key === "type" ? (c.serviceType[value as ServiceType] ?? value) : key === "country" ? countryName(value) : value;
-
-  // The numbers beside the options; hidden while the database answers a search instead of the engine (no facets).
-  const counted = (n: number) => (list.counts ? `(${formatNumber(n)})` : "");
-  const group = (key: FacetKey, title: string): FilterGroup => ({
-    name: key,
-    label: title,
-    // The type filter offers only the types on show (decision 015); the other filters offer every option.
-    options: (key === "type" ? typesOnShow(list.options.type, shop.serviceTypes) : list.options[key]).map((option) => ({
-      value: option.value,
-      label: label(key, option.value),
-      count: counted(option.count),
-      selected: option.selected,
-    })),
-  });
-  // Real categories with the API's `serviceCount` (no other filter narrows it); one with no services shows only while selected.
-  const categories: FilterGroup = {
-    name: "category",
-    label: t.home.products.categories,
-    options: list.categories
-      .map((category) => ({ category, selected: filter.category.includes(category.id) }))
-      .filter(({ category, selected }) => category.serviceCount > 0 || selected)
-      .map(({ category, selected }) => ({
-        value: category.slug,
-        label: category.name,
-        count: counted(category.serviceCount),
-        selected,
-      })),
-  };
-  // One checkbox: how many services are in stock next to the other filters (a number of services, never of codes).
-  const availability: FilterGroup = {
-    name: "stock",
-    label: t.catalog.availability,
-    options:
-      list.inStock > 0 || filter.inStock
-        ? [{ value: "1", label: t.catalog.inStockOnly, count: counted(list.inStock), selected: filter.inStock }]
-        : [],
-  };
 
   // One chip per active value: its link leaves out only that value.
   const chips: FilterChip[] = [];
@@ -197,268 +127,197 @@ export async function loadServiceList(searchParams: Promise<SearchParams>, confi
   for (const key of FACET_KEYS) {
     for (const value of filter[key]) chip(`${key}:${value}`, label(key, value), { [key]: filter[key].filter((v) => v !== value) });
   }
-  if (bounds && (filter.min !== null || filter.max !== null)) {
-    chip("price", fmt(t.home.products.priceChip, { from: money(filter.min ?? bounds.min), to: money(filter.max ?? bounds.max) }), {
-      min: undefined,
-      max: undefined,
-    });
+  // The URL's own numbers: there is no price slider to span (decision 020), so a range is told as it was written.
+  if (filter.min !== null || filter.max !== null) {
+    const price =
+      filter.min !== null && filter.max !== null
+        ? fmt(t.catalog.priceChip, { from: money(filter.min), to: money(filter.max) })
+        : filter.min !== null
+          ? fmt(t.catalog.priceFrom, { from: money(filter.min) })
+          : fmt(t.catalog.priceUpTo, { to: money(filter.max ?? 0) });
+    chip("price", price, { min: undefined, max: undefined });
   }
-
+  // A sort a link names (the default of the page has no chip: nothing to remove).
   const sortNames: Record<ListSort, string> = {
+    group: t.catalog.sortGroup,
     relevance: s.bestMatch,
-    featured: t.catalog.sortFeatured,
     popular: t.catalog.sortPopular,
     newest: t.catalog.sortNewest,
     price_asc: t.catalog.sortPriceAsc,
     price_desc: t.catalog.sortPriceDesc,
     title: t.catalog.sortTitle,
   };
+  if (state.sort) chip("sort", fmt(t.catalog.sortedBy, { sort: sortNames[sort] }), { sort: undefined });
+
+  // The Categories menu: "All categories", then every group the API lists (its order is the staff's order); a group with no service is
+  // left out unless it is the chosen one. The numbers are how many services each holds, or how many matches in a search; they are
+  // hidden while the database answers a search instead of the engine (it has no counts).
+  const known = list.categoryEntries.filter((entry) => entry.known);
+  const chosenIds = new Set(known.map((entry) => entry.id));
+  const options: SearchSelectOption[] = [
+    { value: "", label: t.catalog.allCategories },
+    ...list.categories
+      .filter((category) => category.serviceCount > 0 || chosenIds.has(category.id))
+      .map((category) => ({
+        value: category.slug,
+        label: category.name,
+        hint: list.counts ? formatNumber(category.serviceCount) : undefined,
+      })),
+  ];
+  // The menu names one category; an old link with several shows "All categories", and the form carries them as hidden fields.
+  const menuValue = known.length === 1 ? known[0].value : "";
 
   return {
     t,
     c,
+    s,
     currency,
     sort,
-    sorts: sortsFor(searching).map((value) => ({ value, label: sortNames[value] })),
+    perPage,
     list,
     state,
     base,
     chips,
-    /** The lists above the price range (an empty one is not drawn). */
-    top: [categories, availability],
-    /** The lists under the price range. */
-    groups: [group("type", t.catalog.type), group("brand", t.catalog.brand), group("network", t.catalog.network), group("country", t.catalog.country)],
-    price:
-      bounds && bounds.min < bounds.max
-        ? {
-            min: bounds.min,
-            max: bounds.max,
-            // A search's span covers its matches only, so a range from the URL may reach past it: hold it inside.
-            value: [clamp(filter.min ?? bounds.min, bounds), clamp(filter.max ?? bounds.max, bounds)] as [number, number],
-            currency: currency.code,
-          }
-        : null,
-    s,
+    options,
+    menuValue,
     popular,
-    /** The sidebar's filters, carried by the search form as hidden fields (a category the API does not list is not carried). */
+    /** The link to one group alone (the filters and the search stay), or null while the list is already narrowed to that group. */
+    groupHref: ({ id, slug }: { id: number; slug: string }) => (filter.category.length === 1 && filter.category[0] === id ? null : href({ category: [slug] })),
+    /** What the search form carries besides its text and the menu: the filters and the sort a link named (a category the API does not list is not carried). */
     keep: [
-      ...list.categoryEntries.filter((entry) => entry.known).map((entry): [string, string] => ["category", entry.value]),
+      ...(known.length > 1 ? known.map((entry): [string, string] => ["category", entry.value]) : []),
       ...(filter.inStock ? [["stock", "1"] as [string, string]] : []),
       ...FACET_KEYS.flatMap((key) => filter[key].map((value): [string, string] => [key, value])),
       ...(state.min ? [["min", state.min] as [string, string]] : []),
       ...(state.max ? [["max", state.max] as [string, string]] : []),
+      ...(state.sort ? [["sort", state.sort] as [string, string]] : []),
     ],
   };
 }
 
 export type ServiceListData = Awaited<ReturnType<typeof loadServiceList>>;
 
-/**
- * Sidebar (drawer on phones; with a `drawerId` only), toolbar (with "Filters": the drawer's button, or a link to the
- * catalog), chips, count, cards or the empty state, page links.
- */
-export function ServiceList({ data, config }: { data: ServiceListData; config: ServiceListConfig }) {
-  const { t, c, s, currency, sort, sorts, list, state, base, chips, top, groups, price, keep, popular } = data;
+/** Toolbar (search and the Categories menu), chips, count, the services under their groups or flat, or the empty state, page links. */
+export function ServiceList({ data }: { data: ServiceListData }) {
+  const { t, c, s, currency, list, state, base, chips, options, menuValue, keep, perPage, popular, groupHref } = data;
   const { search } = list;
   // The search route serves 50 pages at most: the page links stop there (the count still says the whole total).
-  const pagingTotal = search ? Math.min(list.total, SEARCH_MAX_PAGE * config.perPage) : list.total;
+  const pagingTotal = search ? Math.min(list.total, SEARCH_MAX_PAGE * perPage) : list.total;
   const count = (n: number) => plural(n, t.catalog.results, formatNumber(n));
-  const filtered = chips.length > 0;
-  const clear = { label: t.catalog.clear, href: base + config.hash };
+  const clear = { label: t.catalog.clear, href: base };
   const cardLabels = serviceCardLabels(t, c);
-  const start = (list.page - 1) * config.perPage;
-  const { drawerId } = config;
-
-  const filters: ListFiltersProps = {
-    action: base,
-    keep: [
-      ["q", state.q ?? ""],
-      ["sort", state.sort ?? ""],
-    ].filter((pair): pair is [string, string] => Boolean(pair[1])),
-    top,
-    price,
-    groups,
-    labels: {
-      priceRange: t.home.products.priceRange,
-      minPrice: t.home.products.minPrice,
-      maxPrice: t.home.products.maxPrice,
-      showMore: t.home.products.showMore,
-      showLess: t.home.products.showLess,
-      apply: t.catalog.apply,
-      clear: t.catalog.clear,
-    },
-    clearHref: filtered ? base : null,
-  };
-
-  // "Filters" and how many are active: opens the drawer (catalog, phones) or links to the catalog (home).
-  const filtersLabel = (
-    <>
-      {t.catalog.filters}
-      {filtered ? (
-        <Badge tone="inverse" className="num px-1.5 py-0.5">
-          {formatNumber(chips.length)}
-        </Badge>
-      ) : null}
-    </>
-  );
-  const filtersControl = drawerId ? (
-    <DialogTrigger
-      for={drawerId}
-      native={false}
-      variant="secondary"
-      className="lg:hidden"
-      startIcon={<SlidersHorizontal aria-hidden="true" />}
-      data-list-filters-trigger=""
-    >
-      {filtersLabel}
-    </DialogTrigger>
-  ) : (
-    <ButtonLink href={pageHref(sitePath("/services"), state, 1)} variant="secondary" startIcon={<SlidersHorizontal aria-hidden="true" />}>
-      {filtersLabel}
-    </ButtonLink>
-  );
+  const start = (list.page - 1) * perPage;
 
   return (
-    <>
-      <div className={drawerId ? LAYOUT.panel : LAYOUT.none}>
-        {drawerId ? (
-          <aside aria-label={t.catalog.filters} className="hidden lg:block" data-list-filters-aside="">
-            <Card className="p-4">
-              <ListFilters {...filters} />
-            </Card>
-          </aside>
+    <div className="grid min-w-0 gap-4">
+      <ListToolbar
+        key={[state.q, menuValue, ...keep.flat()].join("\u0000")}
+        action={base}
+        q={state.q ?? ""}
+        category={menuValue}
+        options={options}
+        keep={keep}
+        labels={{
+          search: t.catalog.search,
+          searchPlaceholder: t.catalog.searchPlaceholder,
+          searchSubmit: t.catalog.searchSubmit,
+          category: t.catalog.category,
+          searchCategories: t.catalog.searchCategories,
+          noCategory: t.catalog.noCategory,
+        }}
+      />
+
+      <ActiveFilters label={t.catalog.active} chips={chips} clear={clear} />
+
+      <p aria-live="polite" className="text-small text-ink-muted">
+        <span className="font-semibold text-ink">{count(list.total)}</span>
+        {list.total > perPage ? (
+          <span className="text-ink-subtle">
+            {" · "}
+            {fmt(t.catalog.showing, {
+              from: formatNumber(start + 1),
+              to: formatNumber(start + list.rows.length),
+              total: formatNumber(list.total),
+            })}
+          </span>
         ) : null}
+      </p>
 
-        <div className="grid min-w-0 gap-4">
-          <ListToolbar
-            key={[state.q, sort, ...keep.flat()].join("\u0000")}
-            action={base}
-            hash={config.hash}
-            q={state.q ?? ""}
-            sort={sort}
-            keep={keep}
-            labels={{
-              search: t.catalog.search,
-              searchPlaceholder: t.catalog.searchPlaceholder,
-              searchSubmit: t.home.products.searchSubmit,
-              sort: t.catalog.sort,
-              sorts,
-            }}
-            extra={filtersControl}
+      {search ? <SearchNotes data={data} /> : null}
+
+      {list.rows.length > 0 ? (
+        list.grouped ? (
+          <GroupedRows
+            rows={list.rows}
+            decimals={currency.decimals}
+            labels={cardLabels}
+            categories={list.categories}
+            common={c}
+            viewGroup={{ link: t.catalog.viewGroup, label: t.catalog.viewGroupLabel }}
+            groupHref={groupHref}
           />
+        ) : (
+          <FlatRows rows={list.rows} decimals={currency.decimals} labels={cardLabels} heading={t.catalog.listHeading} />
+        )
+      ) : search ? (
+        <Card>
+          <EmptyState
+            icon={<PackageSearch aria-hidden="true" />}
+            title={fmt(s.noResults, { q: state.q ?? "" })}
+            description={s.noResultsText}
+            action={
+              <div className="grid justify-items-center gap-4">
+                {popular.length > 0 ? (
+                  <nav aria-label={s.popular} className="grid justify-items-center gap-2">
+                    <p className="text-small font-semibold text-ink">{s.popular}</p>
+                    <ul className="flex flex-wrap justify-center gap-2">
+                      {popular.map((term) => (
+                        <li key={term}>
+                          <Link
+                            href={resultsHref(sitePath("/services"), term)}
+                            prefetch={false}
+                            className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-4 text-small font-medium text-ink transition-colors hover:border-ink"
+                          >
+                            {term}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </nav>
+                ) : null}
+                <ButtonLink href={clear.href} variant="secondary">
+                  {t.catalog.emptyAction}
+                </ButtonLink>
+              </div>
+            }
+          />
+        </Card>
+      ) : (
+        <Card>
+          <EmptyState
+            icon={<PackageSearch aria-hidden="true" />}
+            title={t.catalog.emptyTitle}
+            description={t.catalog.emptyText}
+            action={
+              <ButtonLink href={clear.href} variant="secondary">
+                {t.catalog.emptyAction}
+              </ButtonLink>
+            }
+          />
+        </Card>
+      )}
 
-          <ActiveFilters label={t.catalog.active} chips={chips} clear={clear} />
-
-          <p aria-live="polite" className="text-small text-ink-muted">
-            <span className="font-semibold text-ink">{count(list.total)}</span>
-            {list.total > config.perPage ? (
-              <span className="text-ink-subtle">
-                {" · "}
-                {fmt(t.catalog.showing, {
-                  from: formatNumber(start + 1),
-                  to: formatNumber(start + list.rows.length),
-                  total: formatNumber(list.total),
-                })}
-              </span>
-            ) : null}
-          </p>
-
-          {search ? <SearchNotes data={data} config={config} /> : null}
-
-          {list.rows.length > 0 ? (
-            <div className={GRIDS[config.cards]}>
-              {list.rows.map((service, i) =>
-                config.cards === "full" ? (
-                  <ServiceCard
-                    key={service.id}
-                    service={service}
-                    decimals={currency.decimals}
-                    labels={cardLabels}
-                    priority={i === 0 && list.page === 1}
-                    index={i}
-                  />
-                ) : (
-                  <ServiceCardMini key={service.id} service={service} decimals={currency.decimals} labels={cardLabels} index={i} />
-                ),
-              )}
-            </div>
-          ) : search ? (
-            <Card>
-              <EmptyState
-                icon={<PackageSearch aria-hidden="true" />}
-                title={fmt(s.noResults, { q: state.q ?? "" })}
-                description={s.noResultsText}
-                action={
-                  <div className="grid justify-items-center gap-4">
-                    {popular.length > 0 ? (
-                      <nav aria-label={s.popular} className="grid justify-items-center gap-2">
-                        <p className="text-small font-semibold text-ink">{s.popular}</p>
-                        <ul className="flex flex-wrap justify-center gap-2">
-                          {popular.map((term) => (
-                            <li key={term}>
-                              <Link
-                                href={resultsHref(sitePath("/services"), term)}
-                                prefetch={false}
-                                className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-4 text-small font-medium text-ink transition-colors hover:border-ink"
-                              >
-                                {term}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </nav>
-                    ) : null}
-                    <ButtonLink href={clear.href} variant="secondary">
-                      {t.catalog.emptyAction}
-                    </ButtonLink>
-                  </div>
-                }
-              />
-            </Card>
-          ) : (
-            <Card>
-              <EmptyState
-                icon={<PackageSearch aria-hidden="true" />}
-                title={t.catalog.emptyTitle}
-                description={t.catalog.emptyText}
-                action={
-                  <ButtonLink href={clear.href} variant="secondary">
-                    {t.catalog.emptyAction}
-                  </ButtonLink>
-                }
-              />
-            </Card>
-          )}
-
-          <Pagination total={pagingTotal} pageSize={config.perPage} page={list.page} basePath={base} searchParams={state} hash={config.hash} />
-        </div>
-      </div>
-
-      {drawerId ? (
-        <>
-          <Drawer
-            id={drawerId}
-            title={t.catalog.filters}
-            description={t.catalog.filtersDescription}
-            footer={<DialogClose variant="primary">{t.catalog.apply}</DialogClose>}
-          >
-            <LazyListFilters dialogId={drawerId} {...filters} />
-          </Drawer>
-          <noscript>
-            <style>{NO_SCRIPT_CSS}</style>
-          </noscript>
-        </>
-      ) : null}
-    </>
+      <Pagination total={pagingTotal} pageSize={perPage} page={list.page} basePath={base} searchParams={state} />
+    </div>
   );
 }
 
 /**
- * What a search-engine page says above its cards: "Did you mean …?" (a link to the corrected search, the filters kept),
+ * What a search-engine page says above its rows: "Did you mean …?" (a link to the corrected search, the filters kept),
  * a quiet note while the database answers instead of the engine, and the note
  * that a price sort covers only the best 1000 matches.
  */
-function SearchNotes({ data, config }: { data: ServiceListData; config: ServiceListConfig }) {
+function SearchNotes({ data }: { data: ServiceListData }) {
   const { s, list, state, base, sort } = data;
   const { search } = list;
   if (!search) return null;
@@ -468,7 +327,7 @@ function SearchNotes({ data, config }: { data: ServiceListData; config: ServiceL
     search.didYouMean ? (
       <p key="dym" className="text-body text-ink">
         {before}
-        <Link href={pageHref(base, { ...state, q: search.didYouMean }, 1) + config.hash} className="font-bold underline underline-offset-4">
+        <Link href={pageHref(base, { ...state, q: search.didYouMean }, 1)} className="font-bold underline underline-offset-4">
           {search.didYouMean}
         </Link>
         {after}
@@ -489,34 +348,33 @@ function SearchNotes({ data, config }: { data: ServiceListData; config: ServiceL
   return notes.length > 0 ? <div className="grid gap-1.5">{notes}</div> : null;
 }
 
-/** The same layout while the list streams in: filter card (with a panel), toolbar, count, a page of card skeletons. */
-export function ServiceListSkeleton({ config, rows }: { config: ServiceListConfig; rows?: number }) {
-  const Skel = config.cards === "full" ? ServiceCardSkeleton : ServiceCardMiniSkeleton;
+/** The same layout while the list streams in: the toolbar, the count line and two group panels of rows. */
+export function ServiceListSkeleton({ groups = 2, rows = 4 }: { groups?: number; rows?: number }) {
   return (
-    <div className={config.drawerId ? LAYOUT.panel : LAYOUT.none} aria-busy="true">
-      {config.drawerId ? (
-        <div aria-hidden="true" className="hidden gap-5 rounded-card border border-line bg-surface p-4 shadow-card lg:grid">
-          {[4, 1, 0, 4, 5].map((n, i) => (
-            <div key={i} className="grid gap-2">
-              <Skeleton className="h-4 w-24" />
-              {n === 0 ? <Skeleton className="h-12" /> : Array.from({ length: n }, (_, j) => <Skeleton key={j} className="h-6" />)}
+    <div className="grid min-w-0 gap-4" aria-busy="true">
+      <div aria-hidden="true" className="flex flex-wrap gap-x-4 gap-y-3">
+        <Skeleton className="h-11 min-w-0 flex-[1_1_16rem]" />
+        <Skeleton className="h-11 min-w-0 max-sm:basis-full sm:w-72 sm:shrink-0" />
+      </div>
+      <div aria-hidden="true" className="text-small">
+        <Skeleton className="h-[1lh] w-24" />
+      </div>
+      <div aria-hidden="true" className="grid gap-5">
+        {Array.from({ length: groups }, (_, group) => (
+          <Card key={group} className="overflow-hidden">
+            <div className="flex items-center gap-3 border-b border-line bg-surface-muted px-4 py-3 md:px-5">
+              <div className="text-subheading">
+                <Skeleton className="h-[1lh] w-40" />
+              </div>
+              <Skeleton className="h-[1.375rem] w-20 rounded-full" />
             </div>
-          ))}
-        </div>
-      ) : null}
-      <div aria-hidden="true" className="grid min-w-0 gap-4">
-        <div className="flex flex-wrap gap-x-4 gap-y-3">
-          <Skeleton className="h-11 min-w-0 flex-[1_1_16rem]" />
-          <Skeleton className="h-11 w-56 max-sm:w-full" />
-        </div>
-        <div className="text-small">
-          <Skeleton className="h-[1lh] w-24" />
-        </div>
-        <div className={GRIDS[config.cards]}>
-          {Array.from({ length: rows ?? config.perPage }, (_, i) => (
-            <Skel key={i} />
-          ))}
-        </div>
+            <ul className="divide-y divide-line">
+              {Array.from({ length: rows }, (_, row) => (
+                <ServiceRowSkeleton key={row} />
+              ))}
+            </ul>
+          </Card>
+        ))}
       </div>
     </div>
   );

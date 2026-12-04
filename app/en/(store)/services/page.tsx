@@ -1,7 +1,7 @@
-// The catalog: the same browsable list as the home page's "All services" (components/store/service-list.tsx): filter
-// sidebar (categories, "In stock only", price range, service type, brand, carrier, country; a drawer on phones), search,
-// six sorts (featured, best sellers, new arrivals, price both ways, name), chips, 24 cards a page. The API filters,
-// sorts and pages the rows.
+// The catalog (decision 020): the whole width of the page holds the services. A search box with a Categories menu to its right
+// (components/store/service-list.tsx), chips for the filters and the sort a link carries, and the services under a panel per group
+// (an explicit sort or a text search shows one flat panel), 100 a page (48 of a search). No filter sidebar, no sort control. The API
+// filters, sorts and pages the rows.
 // The page shell is static; everything that depends on the URL (`searchParams`) or on the visitor's currency cookie
 // streams in behind one <Suspense>. A search (`?q=`) is not for search engines (backend plan 29 §7, owner question 16):
 // its metadata says `noindex` (robots.txt disallows it too); the catalog and its filter pages stay indexable. The
@@ -16,11 +16,9 @@ import { PageTransition } from "@/components/layout/page-transition";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ServiceList, ServiceListSkeleton, loadServiceList, type ServiceListConfig } from "@/components/store/service-list";
+import { ServiceList, ServiceListSkeleton, loadServiceList } from "@/components/store/service-list";
 import { store } from "@/lib/i18n/messages/store";
 import { sitePath } from "@/lib/site-path";
-
-const CONFIG: ServiceListConfig = { path: "/services", perPage: 24, hash: "", cards: "full", drawerId: "catalog-filters" };
 
 export async function generateMetadata(props: PageProps<"/en/services">): Promise<Metadata> {
   const params = await props.searchParams;
@@ -39,7 +37,7 @@ export default function ServicesPage(props: PageProps<"/en/services">) {
   const t = store;
   return (
     <PageTransition>
-      <Container className="py-8 lg:py-10">
+      <Container width="wide" className="py-8 lg:py-10">
         <PageHeader
           eyebrow={
             <Breadcrumbs
@@ -51,7 +49,7 @@ export default function ServicesPage(props: PageProps<"/en/services">) {
           description={t.catalog.description}
         />
         <div className="mt-6">
-          <Suspense fallback={<ServiceListSkeleton config={CONFIG} rows={6} />}>
+          <Suspense fallback={<ServiceListSkeleton />}>
             <Catalog searchParams={props.searchParams} />
           </Suspense>
         </div>
@@ -61,9 +59,9 @@ export default function ServicesPage(props: PageProps<"/en/services">) {
 }
 
 async function Catalog({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const data = await loadServiceList(searchParams, CONFIG);
+  const data = await loadServiceList(searchParams);
   const { t } = data;
-  if (data.list.catalogSize > 0) return <ServiceList data={data} config={CONFIG} />;
+  if (data.list.catalogSize > 0) return <ServiceList data={data} />;
   // Nothing is listed yet.
   return (
     <Card>

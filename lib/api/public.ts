@@ -44,15 +44,28 @@ export async function getStoreConfig(): Promise<StoreConfig> {
   return apiPublicGet<StoreConfig>("/store/v1/config");
 }
 
+/** A page of `listStoreServices`; `refused` is true when the `group` sort was asked for and the API did not know it (the rows are in its own order). */
+export type StoreServicesPage = ListResult<StoreServiceCard> & { refused: boolean };
+
 /**
  * `GET /store/v1/services`: one page of service cards (at most 100 rows), priced in `args.currency`. Filters, sorts and
  * paging run on the server (`storeServicesQuery`); the total is `x-total-count`.
+ * Safety for the release order (decision 020): the shop's `group` sort (backend decision 090) may reach production before the
+ * backend that knows it, which answers 422 to an unknown sort. Then the same page is read again without a sort, once, and `refused`
+ * says so. It is done here, inside the cache function: an error thrown through a `'use cache'` boundary reaches its caller as a plain
+ * `Error` without the `ApiError` class and its status (the same reason `orNull` checks the 404 inside its own cache function).
  */
-export async function listStoreServices(args: ServiceListArgs): Promise<ListResult<StoreServiceCard>> {
+export async function listStoreServices(args: ServiceListArgs): Promise<StoreServicesPage> {
   "use cache";
   cacheLife("catalog");
   cacheTag("store-services");
-  return apiPublicList<StoreServiceCard>("/store/v1/services", { query: storeServicesQuery(args) });
+  const read = (query: ServiceListArgs) => apiPublicList<StoreServiceCard>("/store/v1/services", { query: storeServicesQuery(query) });
+  try {
+    return { ...(await read(args)), refused: false };
+  } catch (error) {
+    if (args.sort !== "group" || !isApiError(error) || error.status !== 422) throw error;
+    return { ...(await read({ ...args, sort: undefined, order: undefined })), refused: true };
+  }
 }
 
 /** `GET /store/v1/categories`: the catalog categories, with `serviceCount` (not narrowed by filters). */

@@ -47,8 +47,6 @@ export type PaginationProps = {
   searchParams?: SearchParamsInput;
   /** Query parameter that holds the page (default `page`). */
   pageParam?: string;
-  /** A fragment added to every link (`#all-services`): a list in the middle of a page brings its own top into view. */
-  hash?: string;
   className?: string;
 };
 
@@ -56,11 +54,11 @@ export type PaginationProps = {
 const itemClasses = "btn-motion inline-flex size-11 items-center justify-center rounded-control text-body font-semibold num";
 
 /** "{total} results", "Page X of Y" and previous / numbered / next links (phones show only previous / next). With one page only the total shows. */
-export function Pagination({ total, pageSize, page, basePath, searchParams, pageParam = "page", hash = "", className }: PaginationProps) {
+export function Pagination({ total, pageSize, page, basePath, searchParams, pageParam = "page", className }: PaginationProps) {
   const t = common;
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(Math.max(1, Math.floor(page) || 1), pages);
-  const href = (n: number) => pageHref(basePath, searchParams, n, pageParam) + hash;
+  const href = (n: number) => pageHref(basePath, searchParams, n, pageParam);
   const totalText = plural(total, t.pagination.results, formatNumber(total));
 
   return (

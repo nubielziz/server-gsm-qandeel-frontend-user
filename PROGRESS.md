@@ -827,3 +827,42 @@ the staff routes and deleted again; helpers `createHomeSection`, `addSectionPict
 `pickCollections`, `collectionFilter`, `Collection` and their tests) and the last home address of `e2e/catalog-filters.spec.ts`. The slots `home-merchants`, `home-help` and
 `home-support` of `docs/IMAGE-PROMPTS.md` are no longer read (the file is the owner's: left as it is). The lead looked at the page on a desktop and a phone, in both themes,
 against the isolated demo API with the new backend: a hand-picked section, a pictures section and the three starting sections.
+
+## The services page: the whole width, a Categories menu and the services under their groups (2026-12-04, owner's request; `docs/decisions/020-services-page-groups-and-category-menu.md`)
+
+**Page.** The owner asked for the left menu to go, the page to be widened, the search box to stay with a Categories dropdown to its right in place of "Sort by", and for
+all the services to be shown under a header per group. `/en/services` now uses `Container width="wide"`: a toolbar (the search box and the menu; on a phone the menu sits
+under the search box), the chips of the active filters, the count line, the services, the page links. Removed: the filter sidebar, the phone drawer, the "Filters" button
+and its `<noscript>` style (`list-filters.tsx` and its test), the sort select, the price slider and the numbers beside the options. The home page no longer shows this
+list: `home-products.tsx` is deleted, `ServiceList` lost its home mode, and `app/en/(store)/page.tsx` lost only the import and the `<Suspense>` block (and the `props`
+parameter that had no reader left); the `home.products` texts are gone, `searchSubmit` and `priceChip` moved to `catalog`.
+**Menu.** `components/ui/search-select.tsx` is a generic searchable select built like `CountrySelect` (a `role="combobox"` button, a panel placed by
+`useAnchoredPopover`, a search box that matches anywhere in a label, a `listbox` mounted when the panel opens, arrows, Home, End, Enter, a typed letter, a muted `hint`, the
+chosen option ticked, "No category matches", 44px rows, a hidden native `<select name>`; its texts are props). The country field is untouched. The options are "All
+categories" and every group with services (the API's order, value = slug, hint = `serviceCount`; the chosen group stays even with none); choosing one calls `router.push`:
+`?category=<slug>` replaces every `category`, "All categories" removes it, the search text and the other parameters stay, the page number starts again at 1
+(`toolbarQuery`, `components/store/list-toolbar.tsx`). An old link with several categories keeps working (chips, hidden fields, the menu says "All categories"). On a text
+search the hints are the engine's per-category match counts.
+**Groups.** `LIST_SORTS` is `group` (default), `popular`, `newest`, `price_asc`, `price_desc`, `title`; `sortQuery("group")` is `{ sort: "group", order: "asc" }` and
+`ServiceSort` accepts `group` (backend decision 090); an old `?sort=featured` is the default. In the default order `groupByCategory` (`lib/catalog-groups.ts`) cuts the
+page's rows into runs of one category: each is a `Card` panel with a tinted header (the group's name as an `h2`, its type as `TypeBadge`, "View group" to
+`?category=<slug>` unless the list is already narrowed to it) and the rows as a `<ul>` with a hairline between them (`service-groups.tsx`). An explicit sort or a text search
+is one flat panel, each row with its group's name under the title; a text search keeps "Did you mean", the fallback and price-sort notes and the empty state. A row
+(`service-row.tsx`, with a skeleton of the same six columns) shows the service mark, the title (a link stretched over the row), the delivery time and the carrier and
+country, "In stock" for `in_stock` only, the price and the order link in the personal price slots, and the quick view eye; the first four rows prefetch like the first four
+cards. A page holds 100 services (48 of a search).
+**Filters by link.** `stock`, `type`, `brand`, `network`, `country`, `min`, `max` and `sort` still reach the API from the URL; each shows as a chip that removes it, the sort too
+("Sorted by: Best sellers"). The price chip prints the URL's own numbers ("Price: $5 to $40", "from", "up to"); a reversed range is turned round and a lowest price of 0 is
+no bound (`orderPriceRange`). `catalog-facets.ts` lost `facetOptions`, `facetOptionsFromCounts`, `inStockCount`, `priceBounds`, `fitPriceRange`, `typesOnShow`, `filterRows`
+and `matchesQuery`; it keeps the URL and request half; the featured collections (`pickCollections`, `collectionFilter`, `catalogCollections`) went too: the home page of decision 019 no longer reads them.
+**Safety.** `listStoreServices` (`lib/api/public.ts`) reads a page again once without a sort when the API answers 422 to `_sort=group` (a shop released before its backend)
+and answers `refused: true`; the page then draws the flat view. It can go once backend decision 090 is out everywhere (the decision lists what to remove).
+**Tests.** Unit: `search-select.test.tsx`, `catalog-groups.test.ts`, `service-row.test.tsx`, `service-groups.test.tsx`, `list-toolbar.test.tsx`, `lib/api/public-group-sort.test.ts`,
+and `catalog-facets`, `catalog-search`, `catalog` and `store-query` tests updated. e2e: `catalog-filters.spec.ts` rewritten (layout, the groups in the staff's order, the menu,
+chips by link, sorts by link, paging, a text search); `store.spec.ts`, `search.spec.ts`, `prefetch-content.spec.ts` fixed; `e2e/helpers.ts` gains `categoryField`,
+`openMenu`, `chooseCategory`. Written, not run: GitHub runs them (the e2e needs a backend that knows `_sort=group`). `npm run typecheck` and `npm run lint` pass.
+**In the merge (the lead).** Removed with their last reader: `components/ui/range-slider.tsx` and its rules in `app/globals.css`, the `hash` option of `Pagination`, the
+featured collections code and its tests; `e2e/home-sections.spec.ts` looks for the chip "Remove filter: Sorted by: Best sellers" where it looked for the sort select;
+`e2e/store.spec.ts` is the home tests of decision 019 and the catalog tests of this one (the price slider's test went with the slider). A group's header carries the accent
+bar of a section title and a blue "View group" link (decision 018). The lead looked at the page on a desktop and a phone, in both themes, against the isolated demo API:
+the group panels in the staff's order with the new sort, the flat list when the API refuses the sort (an API of before decision 090), and the menu (open, search, choose).

@@ -1,5 +1,6 @@
-// The active filters of a service list as removable chips, then "Clear all" (the catalog page and the home list). Each
-// chip is a link to the same list without that filter.
+// The active filters of the services page as removable chips, then "Clear all". Each chip is a link to the same list without
+// that filter. Filters have no controls there (decision 020): a link names them (the category, the search text, stock, type, brand,
+// carrier, country, a price range) and so does the sort ("Sorted by: Best sellers"), and each shows here.
 import Link from "next/link";
 import { X } from "lucide-react";
 

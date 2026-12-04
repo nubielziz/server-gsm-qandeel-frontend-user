@@ -1,5 +1,6 @@
 // catalogList (lib/catalog.ts) with the API mocked: a text the API normalises to nothing is no search (no route is asked
-// with a `q` it refuses), and the price slider keeps the catalog's span while a price bound is applied.
+// with a `q` it refuses), the group order is asked for by default and drawn only when the API took it (decision 020), a reversed
+// price range is turned round, and a search shows how many matches each category holds.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ServiceListArgs, StoreSearchArgs } from "@/lib/api/store-query";
 import type { SearchBody, StoreCategory, StoreServiceCard } from "@/lib/api/types";
@@ -15,7 +16,7 @@ vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 vi.mock("@/lib/api/public", () => ({ listStoreServices: api.listStoreServices, listStoreCategories: api.listStoreCategories }));
 vi.mock("@/lib/api/visitor", () => ({ searchStore: api.searchStore }));
 
-import { COLLECTION_PEEK, catalogCollections, catalogList } from "./catalog";
+import { catalogList } from "./catalog";
 
 function card(id: number, gross: string): StoreServiceCard {
   return {
@@ -84,10 +85,13 @@ beforeEach(() => {
   api.searchStore.mockImplementation(async () => searchBody());
 });
 
+/** The sort the list read asked for (the catalog-size read of one row has none). */
+const listReads = () => api.listStoreServices.mock.calls.map((call) => call[0] as ServiceListArgs).filter((args) => args.end !== 1 || args.start !== 0);
+
 describe("catalogList: a text the API normalises to nothing", () => {
   for (const q of ["&", "()", "😀", "&amp;"]) {
     it(`is no search (${q})`, async () => {
-      const list = await catalogList("USD", input({ q }), "featured", 1, 24);
+      const list = await catalogList("USD", input({ q }), "group", 1, 100);
       expect(api.searchStore).not.toHaveBeenCalled();
       expect(listQueries().every((sent) => sent === undefined)).toBe(true);
       expect(list.filter.q).toBe("");
@@ -96,61 +100,102 @@ describe("catalogList: a text the API normalises to nothing", () => {
   }
 
   it("a real search still asks the search route", async () => {
-    const list = await catalogList("USD", input({ q: "AT&T unlock" }), "relevance", 1, 24);
+    const list = await catalogList("USD", input({ q: "AT&T unlock" }), "relevance", 1, 48);
     expect(api.searchStore).toHaveBeenCalledTimes(1);
     expect((api.searchStore.mock.calls[0][0] as StoreSearchArgs).q).toBe("AT&T unlock");
     expect(list.search?.engine).toBe("typesense");
+    expect(list.grouped).toBe(false);
   });
 });
 
-describe("catalogList: the price slider of a search page", () => {
-  it("spans the matches on page 1 without a price bound", async () => {
-    const list = await catalogList("USD", input({ q: "samsung" }), "relevance", 1, 24);
-    expect(list.bounds).toEqual({ min: 20, max: 29 });
+describe("catalogList: the group order (decision 020)", () => {
+  it("asks the API for the group sort, ascending, and says the rows are in group order", async () => {
+    const list = await catalogList("USD", input({}), "group", 1, 100);
+    const [read] = listReads();
+    expect(read).toMatchObject({ currency: "USD", sort: "group", order: "asc", start: 0, end: 100 });
+    expect(list.grouped).toBe(true);
+    expect(list.rows).toEqual(CATALOG);
+    expect(list.total).toBe(CATALOG.length);
+    expect(list.categories).toEqual(CATEGORIES);
   });
 
-  it("keeps the catalog's span while a price bound is applied, so the bound is not dropped", async () => {
-    const upTo = await catalogList("USD", input({ q: "samsung", max: 30 }), "relevance", 1, 24);
-    expect(upTo.filter.max).toBe(30);
-    expect(upTo.bounds).toEqual({ min: 5, max: 50 });
-
-    const from = await catalogList("USD", input({ q: "samsung", min: 10 }), "relevance", 1, 24);
-    expect(from.filter.min).toBe(10);
-    expect(from.bounds).toEqual({ min: 5, max: 50 });
+  it("asks for the page's own window and keeps the filters beside the sort", async () => {
+    api.listStoreServices.mockImplementation(async () => ({ data: CATALOG, total: 250 }));
+    const list = await catalogList("USD", input({ category: ["1-general"], brand: ["Samsung"] }), "group", 2, 100);
+    const [read] = listReads();
+    expect(read).toMatchObject({ categoryId: [1], brand: ["Samsung"], sort: "group", order: "asc", start: 100, end: 200 });
+    expect(list.page).toBe(2);
   });
 
-  it("uses the catalog's span when the route gives none (fallback)", async () => {
-    api.searchStore.mockImplementation(async () => searchBody({ engine: "fallback", facets: null, priceRange: null }));
-    const list = await catalogList("USD", input({ q: "samsung" }), "relevance", 1, 24);
-    expect(list.bounds).toEqual({ min: 5, max: 50 });
+  it("an explicit sort is flat: it is sent as it is and the rows are not in group order", async () => {
+    const list = await catalogList("USD", input({}), "popular", 1, 100);
+    expect(listReads()[0]).toMatchObject({ sort: "popular", order: "desc" });
+    expect(list.grouped).toBe(false);
   });
-});
 
-describe("catalogCollections", () => {
-  it("adds each collection's best sellers: the popular sort filtered by the collection, one short page", async () => {
-    const rows = [
-      { ...card(1, "5.0000"), brand: "Apple", country: "US" },
-      { ...card(2, "9.0000"), brand: "Apple", country: "US" },
-      { ...card(3, "7.0000"), brand: "Apple", network: "AT&T" },
-      { ...card(4, "3.0000"), brand: "Samsung", network: "AT&T" },
-    ];
-    const top = [rows[2], rows[0]];
+  it("the page's rows are not in group order when the API did not take the sort (it answered 422, the read sent them unsorted)", async () => {
     api.listStoreServices.mockImplementation(async (args: ServiceListArgs) =>
-      args.sort === "popular" ? { data: top, total: top.length } : { data: rows, total: rows.length },
+      args.sort === "group" ? { data: CATALOG, total: CATALOG.length, refused: true } : { data: CATALOG, total: CATALOG.length, refused: false },
     );
+    const list = await catalogList("USD", input({}), "group", 1, 100);
+    expect(list.rows).toEqual(CATALOG);
+    expect(list.grouped).toBe(false);
+  });
 
-    const collections = await catalogCollections("EUR");
+  it("knows how many services are listed at all, whatever the filters", async () => {
+    api.listStoreServices.mockImplementation(async (args: ServiceListArgs) =>
+      args.brand ? { data: [], total: 0 } : { data: CATALOG.slice(0, args.end ?? 3), total: 3 },
+    );
+    const list = await catalogList("USD", input({ brand: ["NoSuchBrand"] }), "group", 1, 100);
+    expect(list.total).toBe(0);
+    expect(list.catalogSize).toBe(3);
+  });
+});
 
-    expect(collections.map((c) => [c.kind, c.value, c.count, c.top.map((row) => row.id)])).toEqual([
-      ["brand", "Apple", 3, [3, 1]],
-      ["country", "US", 2, [3, 1]],
-      ["network", "AT&T", 2, [3, 1]],
+describe("catalogList: a price range", () => {
+  it("turns a reversed range round before the API sees it (it answers 422 on maxPrice) and sends the bounds as they are", async () => {
+    const list = await catalogList("USD", input({ min: 30, max: 10 }), "group", 1, 100);
+    expect(list.filter).toMatchObject({ min: 10, max: 30 });
+    expect(listReads()[0]).toMatchObject({ minPrice: "10", maxPrice: "30" });
+  });
+
+  it("holds no limit a lowest price of 0 and keeps a bound the catalog does not reach (nothing is fitted to a span)", async () => {
+    const list = await catalogList("USD", input({ min: 0, max: 999_999 }), "group", 1, 100);
+    expect(list.filter).toMatchObject({ min: null, max: 999_999 });
+    const [read] = listReads();
+    expect(read).not.toHaveProperty("minPrice");
+    expect(read).toMatchObject({ maxPrice: "999999" });
+  });
+
+  it("applies the same range to a search", async () => {
+    await catalogList("USD", input({ q: "samsung", min: 20, max: 5 }), "relevance", 1, 48);
+    expect(api.searchStore.mock.calls[0][0]).toMatchObject({ minPrice: "5", maxPrice: "20" });
+  });
+});
+
+describe("catalogList: the categories of a search", () => {
+  it("show how many matches each holds (the engine's facet counts); a group with no match counts 0", async () => {
+    const categories = [
+      { id: 1, slug: "1-general", name: "General", type: "imei", serviceCount: 3 },
+      { id: 2, slug: "2-other", name: "Other", type: "imei", serviceCount: 7 },
+    ] as unknown as StoreCategory[];
+    api.listStoreCategories.mockResolvedValue(categories);
+    api.searchStore.mockImplementation(async () =>
+      searchBody({ facets: { brand: [], network: [], country: [], category: [{ id: 2, name: "Other", count: 4 }], type: [], availability: { in_stock: 0, on_request: 4 } } }),
+    );
+    const list = await catalogList("USD", input({ q: "samsung" }), "relevance", 1, 48);
+    expect(list.categories.map((category) => [category.id, category.serviceCount])).toEqual([
+      [1, 0],
+      [2, 4],
     ]);
-    const popular = api.listStoreServices.mock.calls.map((call) => call[0] as ServiceListArgs).filter((args) => args.sort === "popular");
-    expect(popular).toEqual([
-      { currency: "EUR", brand: "Apple", sort: "popular", order: "desc", start: 0, end: COLLECTION_PEEK },
-      { currency: "EUR", country: "US", sort: "popular", order: "desc", start: 0, end: COLLECTION_PEEK },
-      { currency: "EUR", network: "AT&T", sort: "popular", order: "desc", start: 0, end: COLLECTION_PEEK },
-    ]);
+    expect(list.counts).toBe(true);
+  });
+
+  it("keep the API's counts, flagged as not real, while the database answers instead of the engine", async () => {
+    api.searchStore.mockImplementation(async () => searchBody({ engine: "fallback", facets: null, priceRange: null }));
+    const list = await catalogList("USD", input({ q: "samsung" }), "relevance", 1, 48);
+    expect(list.categories).toEqual(CATEGORIES);
+    expect(list.counts).toBe(false);
+    expect(list.search?.engine).toBe("fallback");
   });
 });

@@ -2,7 +2,7 @@
 // Real browser → Next → the isolated demo backend (:3100).
 import { E2E_SECTION_PREFIX, storeService, withHomeSection } from "./admin";
 import { expect, test } from "./fixtures";
-import { freshAccount, openUntilSection } from "./helpers";
+import { categoryField, chooseCategory, freshAccount, openMenu, openUntilSection } from "./helpers";
 import { type APIRequestContext } from "@playwright/test";
 
 type ApiCategory = { id: number; slug: string; name: string; serviceCount: number };
@@ -13,10 +13,10 @@ async function apiCategories(request: APIRequestContext): Promise<ApiCategory[]>
   expect(res.status()).toBe(200);
   return ((await res.json()) as { categories: ApiCategory[] }).categories;
 }
+/** The accessible name of a category's option in the Categories menu: its name, then its `serviceCount`. */
+const categoryOption = (category: ApiCategory) =>
+  new RegExp(`^${category.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*${category.serviceCount.toLocaleString("en-US")}`);
 
-/** The accessible name of a category's checkbox in the sidebar: its name, then its `serviceCount` in brackets. */
-const categoryCheckbox = (category: ApiCategory) =>
-  new RegExp(`^${category.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\(${category.serviceCount}\\)`);
 
 /** The service the home specs put in a section of their own: a manual pick, so the card does not depend on the demo sections. */
 const PICKED = "atandt-usa-premier-unlock";
@@ -57,20 +57,6 @@ test.describe("home", () => {
     }
   });
 
-  test("catalog: the price slider works with the keyboard", async ({ page, isMobile }) => {
-    test.skip(isMobile, "the slider is the same component in the drawer");
-    await page.goto("/en/services?max=14");
-    await expect(page.getByRole("article")).toHaveCount(6);
-    const highest = page.getByRole("complementary", { name: "Filters" }).getByRole("slider", { name: "Maximum price" });
-    await expect(highest).toHaveValue("14");
-    await highest.focus();
-    await page.keyboard.press("ArrowRight");
-    await page.keyboard.press("ArrowRight");
-    await expect(page).toHaveURL(/\/en\/services\?max=16$/);
-    await expect(page.getByText("8 services", { exact: true }).first()).toBeVisible();
-    await expect(highest).toBeFocused();
-  });
-
   test("quick view opens a service in a dialog over the page; Esc closes it and the page stays", async ({ page }) => {
     test.setTimeout(180_000);
     const service = await storeService(PICKED);
@@ -100,32 +86,37 @@ test.describe("home", () => {
 });
 
 test.describe("catalog", () => {
-  test("a price range in the URL filters by the shown price and shows its chip", async ({ page }) => {
-    await page.goto("/en/services?max=14");
-    await expect(page.getByRole("article")).toHaveCount(6);
-    await expect(page.getByRole("link", { name: "Remove filter: Price: $3 to $14" })).toBeVisible();
-  });
-
-  test("the filters list the API's categories with their service count, and the service types", async ({ page, request, isMobile }) => {
-    await page.goto("/en/services");
-    if (isMobile) await page.getByRole("button", { name: /^Filters/ }).click();
-    const filters = isMobile ? page.getByRole("dialog", { name: "Filters" }) : page.getByRole("complementary", { name: "Filters" });
-    const category = (await apiCategories(request)).find((c) => c.serviceCount > 0);
-    expect(category, "the demo catalog has a category with services").toBeDefined();
-    await expect(filters.getByRole("group", { name: "Categories" }).getByRole("checkbox", { name: categoryCheckbox(category!) })).toBeVisible();
-    await expect(filters.getByRole("group", { name: "Service type" }).getByRole("checkbox", { name: /^IMEI check/ })).toBeVisible();
-  });
-
-  test("lists 24 per page at most, filters by brand and shows removable chips", async ({ page }) => {
+  test("lists the services under their groups, filters by brand and shows removable chips", async ({ page }) => {
     await page.goto("/en/services?brand=Samsung");
     await expect(page.getByRole("heading", { level: 1, name: "All services" })).toBeVisible();
-    const cards = page.getByRole("article");
-    await expect(cards).toHaveCount(2);
+    const rows = page.getByRole("article");
+    await expect(rows).toHaveCount(2);
     await expect(page.getByRole("link", { name: "Samsung Info (KG / FRP / Region)", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Remove filter: Samsung" })).toBeVisible();
     await page.getByRole("link", { name: "Remove filter: Samsung" }).click();
     await expect(page).toHaveURL(/\/en\/services$/);
-    await expect(cards).toHaveCount(11);
+    await expect(rows).toHaveCount(11);
+  });
+
+  test("several brands add up and show as chips; a chip removes one value and the search keeps the rest", async ({ page }) => {
+    await page.goto("/en/services?brand=Apple&brand=Samsung");
+    await expect(page.getByText("10 services", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Remove filter: Samsung" })).toBeVisible();
+    await page.getByRole("link", { name: "Remove filter: Apple" }).click();
+    await expect(page).toHaveURL(/\/en\/services\?brand=Samsung$/);
+    await expect(page.getByRole("article")).toHaveCount(2);
+    const search = page.getByRole("searchbox", { name: "Search", exact: true });
+    await search.fill("kg lock");
+    await search.press("Enter");
+    await expect(page).toHaveURL(/\/en\/services\?brand=Samsung&q=kg\+lock$/);
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await expect(page.getByText("Samsung KG Lock Fix")).toBeVisible();
+  });
+
+  test("a price range in the URL filters by the shown price and shows as one chip", async ({ page }) => {
+    await page.goto("/en/services?max=14");
+    await expect(page.getByRole("article")).toHaveCount(6);
+    await expect(page.getByRole("link", { name: "Remove filter: Price: up to $14" })).toBeVisible();
   });
 
   test("search narrows the list and an empty result offers to clear the filters", async ({ page }) => {
@@ -137,8 +128,8 @@ test.describe("catalog", () => {
     await expect(page).toHaveURL(/\/en\/services\?q=verizon$/);
     await expect(page.getByRole("article")).toHaveCount(1);
     await expect(page.getByText("Verizon iPhone Unlock").first()).toBeVisible();
-    // An English search is answered by the search engine: "Best match" is its sort.
-    await expect(page.getByLabel("Sort by")).toHaveValue("relevance");
+    // An English search is answered by the search engine: one flat panel, "Best match" is its sort (the default has no chip).
+    await expect(page.getByRole("link", { name: /^Remove filter: Sorted by/ })).toHaveCount(0);
 
     // Nothing found: the search's own empty state names the text and still offers to clear the filters.
     await page.goto("/en/services?q=zzzzzzzz");
@@ -146,25 +137,24 @@ test.describe("catalog", () => {
     await page.getByRole("link", { name: "Clear filters" }).click();
     await expect(page.getByRole("article")).toHaveCount(11);
 
-    // A filter page without text is not a search: its own empty state, and Featured is its sort.
+    // A filter page without text is not a search: its own empty state.
     await page.goto("/en/services?brand=NoSuchBrand");
     await expect(page.getByText("No services match your filters")).toBeVisible();
-    await expect(page.getByLabel("Sort by")).toHaveValue("featured");
   });
 
-  test("has the same filter sidebar as the home page: categories, service type, price range, brand checkboxes", async ({ page, request, isMobile }) => {
+  test("the Categories menu lists the API's groups with their service counts, and choosing one narrows the list", async ({ page, request }) => {
     await page.goto("/en/services");
-    if (isMobile) await page.getByRole("button", { name: /^Filters/ }).click();
-    const filters = isMobile ? page.getByRole("dialog", { name: "Filters" }) : page.getByRole("complementary", { name: "Filters" });
     const category = (await apiCategories(request)).find((c) => c.serviceCount > 0);
     expect(category, "the demo catalog has a category with services").toBeDefined();
-    await expect(filters.getByRole("group", { name: "Categories" }).getByRole("checkbox", { name: categoryCheckbox(category!) })).toBeVisible();
-    await expect(filters.getByRole("group", { name: "Service type" }).getByRole("checkbox", { name: /^IMEI check/ })).toBeVisible();
-    await expect(filters.getByRole("slider", { name: "Maximum price" })).toHaveValue("26");
-    await filters.getByRole("group", { name: "Brand" }).getByRole("checkbox", { name: /^Samsung/ }).check();
-    await expect(page).toHaveURL(/\/en\/services\?brand=Samsung$/);
-    if (isMobile) await filters.getByRole("button", { name: "Show results" }).click();
-    await expect(page.getByRole("article")).toHaveCount(2);
+    // No filter sidebar, no drawer, no price slider: the menu is the one control of the list.
+    await expect(page.getByRole("complementary", { name: "Filters" })).toHaveCount(0);
+    await expect(page.getByRole("slider")).toHaveCount(0);
+    const field = categoryField(page.locator("main"));
+    const list = await openMenu(field);
+    await expect(list.getByRole("option", { name: categoryOption(category!) })).toBeVisible();
+    await chooseCategory(field, category!.name);
+    await expect(page).toHaveURL(new RegExp(`/en/services\\?category=${category!.slug}$`));
+    await expect(page.getByRole("article")).toHaveCount(category!.serviceCount);
   });
 });
 

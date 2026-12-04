@@ -94,6 +94,13 @@ describe("storeServicesQuery", () => {
     expect(defaultOrder("price")).toBe("asc");
   });
 
+  it("sends the group sort (backend decision 090) ascending by default, with the filters and the page beside it", () => {
+    expect(defaultOrder("group")).toBe("asc");
+    expect(storeServicesQuery({ ...base, sort: "group" })).toMatchObject({ _sort: "group", _order: "asc" });
+    const text = toQueryString(storeServicesQuery({ ...base, sort: "group", order: "asc", categoryId: [4], start: 100, end: 200 }));
+    expect(text).toBe("?_start=100&_end=200&_sort=group&_order=asc&currency=USD&categoryId=4");
+  });
+
   it("lets the caller override the default order", () => {
     expect(storeServicesQuery({ ...base, sort: "price", order: "desc" })).toMatchObject({ _sort: "price", _order: "desc" });
     expect(storeServicesQuery({ ...base, sort: "popular", order: "asc" })).toMatchObject({ _sort: "popular", _order: "asc" });
