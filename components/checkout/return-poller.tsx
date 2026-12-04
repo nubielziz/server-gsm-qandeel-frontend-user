@@ -156,7 +156,7 @@ export function ReturnPoller({ token, labels }: ReturnPollerProps) {
         </Card>
         <p className="text-body text-ink-muted">
           {labels.help}{" "}
-          <a href={p("/support")} className="font-semibold text-ink underline underline-offset-4">
+          <a href={p("/support")} className="font-semibold text-accent-ink underline underline-offset-4">
             {labels.support}
           </a>
         </p>
@@ -204,7 +204,7 @@ export function ReturnPoller({ token, labels }: ReturnPollerProps) {
         </div>
         <p className="text-small text-ink-subtle">
           {labels.cancelledHint}{" "}
-          <a href={checkoutHref} className="font-semibold text-ink underline underline-offset-4">
+          <a href={checkoutHref} className="font-semibold text-accent-ink underline underline-offset-4">
             {labels.backToPayment}
           </a>
         </p>

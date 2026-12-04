@@ -44,6 +44,9 @@ with the design tokens of `app/globals.css` and the default Tailwind palette is 
    visitor's choice); the Turnstile widget takes the page's theme when it is drawn and is not redrawn on a switch (a redraw would
    spend its token).
 
+**Superseded in part (2026-12-04).** Decision 018 replaces the dark values below with the admin console's palette and the monochrome look with one
+colour (`primary` is blue in both themes). The mechanism of this decision (the attribute, the guard, the switch, the two families, the pictures) stands.
+
 **Contrast.** The dark values keep what the light ones promise: `ink-subtle` reaches 4.5:1 on page, surface, muted and sunken;
 `control` 3:1 on surface; the status inks 8:1 or more on their soft backgrounds; white on `danger` 4.8:1.
 

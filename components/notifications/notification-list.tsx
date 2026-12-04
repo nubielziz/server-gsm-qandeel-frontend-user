@@ -157,7 +157,7 @@ export async function NotificationList({ family, searchParams }: { family: Accou
                           {item.body ? <p className="mt-1 whitespace-pre-line break-words text-body text-ink-muted">{item.body}</p> : null}
                         </div>
                         <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-small text-ink-subtle">
-                          {unread ? <Badge tone="inverse">{t.unread}</Badge> : null}
+                          {unread ? <Badge tone="accent">{t.unread}</Badge> : null}
                           {category ? (
                             <>
                               <span>{category}</span>

@@ -49,7 +49,7 @@ export const viewport: Viewport = {
   // visitor's choice on the page. The colours are the page background of each theme (--color-page, app/globals.css).
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f4f4f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0b" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d0d0d" },
   ],
   // Both themes are drawn, so the browser's own widgets (scrollbars, form controls) may follow `data-theme` (globals.css).
   colorScheme: "light dark",

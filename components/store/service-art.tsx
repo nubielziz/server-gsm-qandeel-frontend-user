@@ -1,6 +1,6 @@
 // Art of a service. Order: the service's own picture (`imageUrl`, a file the API serves at `/store/v1/media/<hash>.<ext>`,
 // shown through next/image), then the brand logo, then the owner's `service-<type>.jpg` (docs/IMAGE-PROMPTS.md) in a fixed
-// aspect ratio, then a plain tile with a type icon until that file exists. Brand and carrier logos are files
+// aspect ratio, then a tile with a type icon in the type's hue until that file exists. Brand and carrier logos are files
 // `brands/<name>.png` and `carriers/<name>.png` (docs/LOGOS.md: transparent, cropped to the logo, drawn at their real
 // proportions). Never draws artwork.
 import Image from "next/image";
@@ -19,6 +19,27 @@ export const serviceTypeIcons: Record<ServiceType, LucideIcon> = {
   rent: Timer,
   remote: Cable,
   file: FileArchive,
+};
+
+/**
+ * The icon tile of a service type in its own hue (decision 018): the soft tint of the type as the tile and its ink for the
+ * icon (4.5:1, scripts/check-contrast.mjs). Written out in full so Tailwind finds each class.
+ */
+export const serviceTypeTiles: Record<ServiceType, string> = {
+  imei: "bg-type-imei-soft text-type-imei-ink",
+  server: "bg-type-server-soft text-type-server-ink",
+  rent: "bg-type-rent-soft text-type-rent-ink",
+  remote: "bg-type-remote-soft text-type-remote-ink",
+  file: "bg-type-file-soft text-type-file-ink",
+};
+
+/** The ink of a type's name written on a page or card (the caption under a brand). */
+const serviceTypeInks: Record<ServiceType, string> = {
+  imei: "text-type-imei-ink",
+  server: "text-type-server-ink",
+  rent: "text-type-rent-ink",
+  remote: "text-type-remote-ink",
+  file: "text-type-file-ink",
 };
 
 export type { LogoFolder } from "@/lib/logo-names";
@@ -153,7 +174,7 @@ export function ServiceArt({ type, imageUrl, brand, sizes, aspect = "16 / 10", p
     <div
       aria-hidden="true"
       style={{ aspectRatio: aspect }}
-      className={cn("grid w-full place-items-center overflow-hidden bg-surface-sunken text-ink-subtle", className)}
+      className={cn("grid w-full place-items-center overflow-hidden", serviceTypeTiles[type], className)}
     >
       <Icon className="size-1/4 min-w-8 max-w-14" strokeWidth={1.5} />
     </div>
@@ -162,7 +183,7 @@ export function ServiceArt({ type, imageUrl, brand, sizes, aspect = "16 / 10", p
 
 /**
  * A small square of the service art for compact cards: the service's own picture, else the owner's `service-<type>.jpg`,
- * else the type icon on a quiet tile.
+ * else the type icon on a tile in the type's hue.
  */
 export function ServiceThumb({
   type,
@@ -194,7 +215,7 @@ export function ServiceThumb({
   }
   const Icon = serviceTypeIcons[type];
   return (
-    <span aria-hidden="true" className={cn("grid shrink-0 place-items-center rounded-control bg-surface-sunken text-ink", box)}>
+    <span aria-hidden="true" className={cn("grid shrink-0 place-items-center rounded-control", serviceTypeTiles[type], box)}>
       <Icon className={cn("size-1/2", CARD_ZOOM)} strokeWidth={1.75} />
     </span>
   );
@@ -204,7 +225,7 @@ export function ServiceThumb({
  * The identity corner of a service card. With the service's own picture: the picture, then the brand name over the
  * `caption` (the service type). Else with a brand logo: a word mark over the caption, or a symbol (Apple's apple) beside the
  * name and the caption. Else the type picture (the same for every service of a type, so only a fallback) beside the name
- * and the caption. `md` for cards, `sm` for dense cards.
+ * and the caption. `md` for cards, `sm` for dense cards. The caption is the service type's name, in the type's hue.
  */
 export function ServiceMark({
   type,
@@ -233,7 +254,7 @@ export function ServiceMark({
       {brand}
     </span>
   ) : null;
-  const sub = caption ? <span className="block min-w-0 max-w-full truncate text-caption text-ink-subtle">{caption}</span> : null;
+  const sub = caption ? <span className={cn("block min-w-0 max-w-full truncate text-caption", serviceTypeInks[type])}>{caption}</span> : null;
   const words = (top: ReactNode) => (top || sub ? <span className="flex min-w-0 flex-col gap-0.5">{top}{sub}</span> : null);
   const row = cn("flex min-w-0 flex-1 items-center", size === "md" ? "gap-3" : "gap-2.5");
   if (!servicePicture(imageUrl) && brand && logoFile("brands", brand)) {

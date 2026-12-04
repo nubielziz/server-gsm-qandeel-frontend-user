@@ -23,6 +23,7 @@ const toneIcons: Record<BadgeTone, LucideIcon> = {
   warning: CircleDashed,
   neutral: Clock,
   danger: CircleX,
+  accent: CircleDot,
   inverse: CircleDot,
   outline: CircleDot,
 };

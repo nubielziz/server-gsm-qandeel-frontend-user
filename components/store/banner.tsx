@@ -81,9 +81,13 @@ export function BannerArt({ file, alt, sizes, loading, fetchPriority, tone, side
 }
 
 /**
- * The lit surface of a banner card while its image is missing. With the image the card stays plain, so the image fades
- * into one flat colour without a seam.
+ * The light on a banner card (globals.css). A dark card always has the soft blue glow of its corner (`glow-inverse`,
+ * decision 018: it sits under the image and ends before the image begins to fade in, so there is no seam). While the image
+ * is missing the card also gets the diagonal sheen (`sheen-inverse`, a quiet card `sheen-surface`); with the image the
+ * card stays plain, so the image fades into one flat colour.
  */
 export function litSurface(file: string | null, tone: BannerTone): string | false {
-  return (file === null || siteImage(file) === null) && (tone === "inverse" ? "sheen-inverse" : "sheen-surface");
+  const missing = file === null || siteImage(file) === null;
+  if (tone === "inverse") return missing ? "glow-inverse sheen-inverse" : "glow-inverse";
+  return missing && "sheen-surface";
 }

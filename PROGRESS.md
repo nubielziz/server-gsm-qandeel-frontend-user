@@ -777,3 +777,26 @@ show, in the order IMEI, Server, Rent, File, Remote; a merchant's own order and 
 `legacy-addresses.test.tsx` (the gate), `account-overview.test.tsx`, `dashboard-widgets.test.tsx`, `merchant-add-funds.test.tsx`,
 `catalog-facets.test.ts`, `merchant/lists.test.ts`, `active-path.test.ts`, `nav-link.test.tsx`, `e2e/home-sections.spec.ts` (the nav row now names "Rent services").
 Not run.
+
+## The console's dark palette and one colour for the site (2026-12-04, owner's requests; `docs/decisions/018-console-dark-palette-and-a-colour.md`)
+
+**Dark theme.** The owner asked for a dark mode that resembles the admin console's. The `:root[data-theme="dark"]` block of `app/globals.css` now holds the console's
+palette (a warm near-black page `#0d0d0d`, surfaces `#1a1a19` to `#262625`, ink `#f0efec`, the status colours `good`, `warn`, `crit`); `themeColor` of
+`app/en/layout.tsx` follows (`#0d0d0d`). The grey of text on dark panels (`on-inverse-muted`) is a warm `#a8a79d` in dark.
+**One colour.** The client found black and white gloomy: `primary` is now the console's blue in both themes (`#2468c0` light, `#2a6fd0` dark, white text), so
+every button, checked box, selected pill, current page and count turns blue by the token alone. A new `accent` family (`accent`, `accent-ink`, `accent-soft`)
+is for coloured text, tints and decoration; five service-type hues (`type-imei`, `-server`, `-remote`, `-file`, `-rent`, each with `-soft` and `-ink`) are for the
+mark of a service type only. Light neutrals do not change.
+**Where it shows.** Blue links in prose, the `link` button and links inside sentences (`accent-ink`); the phone tab bar's pill, the settings nav's current row and the
+chosen segment of a segmented control (`accent-soft`); a new `accent` badge tone (a merchant's rank chip, an unread notification); service type tags in their hue
+(`TypeBadge`, now also on the service page and the quick view), the icon tiles of the service art and of the home hero's category rows, and the type's name under
+a brand on a card; a soft blue glow (`glow-inverse`) on the home hero's dark card, the banners (through `litSurface`) and the footer; a 4 px accent bar before the
+title of every `Section`; the underline of link tabs and the rail's edge mark are blue. Moved off `primary` because they must stay neutral: the logo's fallback
+mark and the error page's mark (`bg-ink text-surface`), and the rail's tooltip (`ink` on `surface`).
+**Proof.** `scripts/check-contrast.mjs` (plain Node) reads `app/globals.css`, takes the light and the dark value of every colour token and checks 92 pairs (text on its
+background at 4.5:1, control borders and the focus ring at 3:1, grey text on a dark panel also under the blue glow); it is part of `npm run lint`, so GitHub runs it.
+The UI kit (`/en/ui-kit`) shows the accent family, the accent badge and the five type marks.
+**Checks:** typecheck, lint (with the contrast script) only (the owner's order: tests are written here and run by GitHub; the build and the e2e were not run). Pinned values
+moved: the dark `themeColor` in `app/en/layout.test.ts` (`#0a0a0b` to `#0d0d0d`), the merchant rank chip in `overview-header.test.tsx` (`bg-primary` to `bg-accent-soft`).
+New tests: `components/ui/badge.test.tsx`, `components/merchant/type-badge.test.tsx`, `components/layout/container.test.tsx`, `components/store/banner.test.ts`. The lead
+looked at the home page, the sign-up page and the kit in both themes on a preview against the isolated demo API. Decision 006 stays for the mechanism of the two themes; its dark values and its monochrome look are replaced.

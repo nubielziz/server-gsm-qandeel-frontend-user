@@ -26,7 +26,7 @@ describe("app/en/layout.tsx: the theme", () => {
 
   it("gives the browser's bars one colour per system theme, and says both themes are drawn", () => {
     expect(layout).toContain('{ media: "(prefers-color-scheme: light)", color: "#f4f4f5" }');
-    expect(layout).toContain('{ media: "(prefers-color-scheme: dark)", color: "#0a0a0b" }');
+    expect(layout).toContain('{ media: "(prefers-color-scheme: dark)", color: "#0d0d0d" }');
     expect(layout).toContain('colorScheme: "light dark"');
   });
 });

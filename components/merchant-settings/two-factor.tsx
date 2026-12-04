@@ -159,7 +159,7 @@ export function TwoFactor({ family, enabled, t, fieldTexts }: Props) {
                 </div>
                 <a
                   href={phase.setup.otpauthUrl}
-                  className="inline-flex min-h-11 w-fit items-center gap-2 text-body font-semibold text-ink underline underline-offset-4"
+                  className="inline-flex min-h-11 w-fit items-center gap-2 text-body font-semibold text-accent-ink underline underline-offset-4"
                 >
                   <KeyRound aria-hidden="true" className="size-4" />
                   {t.openApp}

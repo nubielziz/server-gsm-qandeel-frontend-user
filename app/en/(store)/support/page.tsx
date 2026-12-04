@@ -74,7 +74,7 @@ async function SideCards() {
           <span className="min-w-0 flex-1">
             <span className="block text-subheading text-ink">{item.title}</span>
             <span className="mt-1 block text-body text-ink-muted">{item.text}</span>
-            <span className="mt-2 inline-flex items-center gap-1 text-body font-semibold text-ink underline decoration-1 underline-offset-4 group-hover:decoration-2">
+            <span className="mt-2 inline-flex items-center gap-1 text-body font-semibold text-accent-ink underline decoration-1 underline-offset-4 group-hover:decoration-2">
               {item.action}
               <ChevronRight aria-hidden="true" className="size-4" />
             </span>

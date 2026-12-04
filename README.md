@@ -25,7 +25,7 @@ CSRF). Mail sent by the isolated backend is caught by Mailpit at http://localhos
 | Command | What |
 |---|---|
 | `npm run typecheck` | Route types + TypeScript |
-| `npm run lint` | ESLint (Next rules) + `scripts/check-english-only.mjs` (no Arabic script, `ar` locale or right-to-left layout code outside the allowlist of `scripts/english-only.config.json`) |
+| `npm run lint` | ESLint (Next rules) + `scripts/check-english-only.mjs` (no Arabic script, `ar` locale or right-to-left layout code outside the allowlist of `scripts/english-only.config.json`) + `scripts/check-contrast.mjs` (every colour token pair of both themes keeps its contrast, decision 018) |
 | `npm run test` | Unit tests (Vitest) |
 | `npm run e2e` | Browser tests (Playwright) against the dev server and the isolated backend |
 | `npm run build && npm start` | Production build, served on :5176 |

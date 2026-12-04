@@ -41,7 +41,7 @@ export function RadioCard({
         "has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60",
         inverse
           ? "surface-inverse border-inverse-edge has-[:checked]:ring-2 has-[:checked]:ring-on-inverse/60"
-          : "border-line bg-surface hover:border-control has-[:checked]:border-ink has-[:checked]:shadow-[inset_0_0_0_1px_var(--color-ink)]",
+          : "border-line bg-surface hover:border-control has-[:checked]:border-primary has-[:checked]:shadow-[inset_0_0_0_1px_var(--color-primary)]",
         cardClassName,
       )}
     >

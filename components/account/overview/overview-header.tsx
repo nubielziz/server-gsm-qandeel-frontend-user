@@ -7,9 +7,9 @@ import { PageHeader } from "@/components/layout/container";
 import { Badge } from "@/components/ui/badge";
 import { welcomeTitle } from "./welcome";
 
-/** The rank's name as a small label. A merchant rank is drawn darker than a retail one; the name carries the meaning. */
+/** The rank's name as a small label. A merchant rank is drawn in the accent tint and a retail one in grey; the name carries the meaning. */
 export function RankChip({ me }: { me: Pick<AccountMe, "rank"> }) {
-  return <Badge tone={rankKindOf(me) === "merchant" ? "inverse" : "neutral"}>{me.rank.name}</Badge>;
+  return <Badge tone={rankKindOf(me) === "merchant" ? "accent" : "neutral"}>{me.rank.name}</Badge>;
 }
 
 export function OverviewHeader({ me, description, actions }: { me: AccountMe; description?: ReactNode; actions?: ReactNode }) {

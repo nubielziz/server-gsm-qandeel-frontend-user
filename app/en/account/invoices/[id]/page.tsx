@@ -164,7 +164,7 @@ async function InvoiceView({ params }: { params: Promise<{ id: string }> }) {
                           {p.receiptFileId ? (
                             <a
                               href={`/client/files/${p.receiptFileId}`}
-                              className="font-semibold text-ink underline underline-offset-4"
+                              className="font-semibold text-accent-ink underline underline-offset-4"
                             >
                               {i.receiptLink}
                             </a>

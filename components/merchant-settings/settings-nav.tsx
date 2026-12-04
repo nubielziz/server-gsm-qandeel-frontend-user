@@ -1,4 +1,4 @@
-// The settings sub-navigation (mockup "Account Settings"): on desktop a card on the start side with a black bar on
+// The settings sub-navigation (mockup "Account Settings"): on desktop a card on the start side with a blue bar on
 // the active item, on phones a row of pill tabs that scrolls sideways. One list, two looks, so there are no
 // duplicate links. NavLink marks the current page with aria-current. The entries come from `settingsNav`
 // (lib/account/settings-nav.ts), so a link is shown only for a page the account has.
@@ -29,7 +29,7 @@ const itemClasses =
   "hover:text-ink lg:hover:bg-surface-muted " +
   "aria-[current=page]:font-bold aria-[current=page]:text-ink " +
   "max-lg:aria-[current=page]:bg-primary max-lg:aria-[current=page]:text-on-primary max-lg:hover:bg-surface-sunken max-lg:aria-[current=page]:hover:bg-primary " +
-  "lg:aria-[current=page]:bg-surface-muted " +
+  "lg:aria-[current=page]:bg-accent-soft lg:aria-[current=page]:text-accent-ink " +
   "[&_svg]:size-[18px] [&_svg]:shrink-0 " +
   "lg:before:absolute lg:before:inset-y-1.5 lg:before:start-0 lg:before:w-1 lg:before:rounded-e-full lg:before:bg-transparent lg:aria-[current=page]:before:bg-primary";
 

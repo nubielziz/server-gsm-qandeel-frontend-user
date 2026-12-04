@@ -8,6 +8,7 @@
 // The price block and "Buy now" are slots of the personal price layer (./own-price.tsx, decision 003), as on the service page.
 import { Suspense } from "react";
 import { ArrowRight, MapPin, ShoppingCart } from "lucide-react";
+import { TypeBadge } from "@/components/merchant/type-badge";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Markdown } from "@/components/ui/markdown";
@@ -73,9 +74,7 @@ export async function QuickViewBody({ params }: { params: Params }) {
         <div className="grid min-w-0 content-start gap-3">
           <ul className="flex flex-wrap items-center gap-2">
             <li>
-              <Badge tone="inverse" shape="tag">
-                {c.serviceType[service.type]}
-              </Badge>
+              <TypeBadge type={service.type} t={c} />
             </li>
             {chips.map((chip) => (
               <li key={chip}>

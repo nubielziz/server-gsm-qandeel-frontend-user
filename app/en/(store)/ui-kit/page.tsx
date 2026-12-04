@@ -12,7 +12,7 @@ import {
   Search,
   Settings,
   ShoppingBag,
-  Smartphone,
+  Sparkles,
   Trash2,
   Wallet,
   Headset,
@@ -22,6 +22,8 @@ import type { Metadata } from "next";
 import { Container, PageHeader, Section } from "@/components/layout/container";
 import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
+import { TypeBadge } from "@/components/merchant/type-badge";
+import { serviceTypeIcons, serviceTypeTiles } from "@/components/store/service-art";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -118,6 +120,13 @@ const kit = {
   search: "Search",
   copyValue: "Copy",
   status: "Status badges",
+  accentBadges: "The accent: a soft tint, with its ink, for something positive or new",
+  featured: "Featured",
+  newItem: "New",
+  typeMarks: "Service type marks: one hue for each type, a tag and an icon tile (decision 018)",
+  accentFamily: "The accent: text link, tint and bar",
+  accentLink: "A link in coloured text",
+  accentTint: "A tinted note",
   cards: "Cards and statistics",
   cardTitle: "Card title",
   cardText2: "A white card with a one pixel light border and a twelve pixel radius.",
@@ -205,6 +214,14 @@ const swatches = [
   ["inverse-raised", "bg-inverse-raised"],
   ["primary", "bg-primary"],
   ["primary-raised", "bg-primary-raised"],
+  ["accent", "bg-accent"],
+  ["accent-ink", "bg-accent-ink"],
+  ["accent-soft", "bg-accent-soft"],
+  ["type-imei", "bg-type-imei"],
+  ["type-server", "bg-type-server"],
+  ["type-remote", "bg-type-remote"],
+  ["type-file", "bg-type-file"],
+  ["type-rent", "bg-type-rent"],
   ["ink", "bg-ink"],
   ["ink-muted", "bg-ink-muted"],
   ["ink-subtle", "bg-ink-subtle"],
@@ -219,6 +236,9 @@ const swatches = [
   ["danger-soft", "bg-danger-soft"],
   ["focus", "bg-focus"],
 ] as const;
+
+/** The five service types, in the order of the site's menus. */
+const serviceTypes = ["imei", "server", "remote", "file", "rent"] as const;
 
 export default function UiKitPage() {
   if (process.env.NODE_ENV === "production") notFound();
@@ -321,7 +341,7 @@ export default function UiKitPage() {
               </IconButton>
               <Spinner size={20} label={t.ui.loading} />
             </div>
-            <div className="surface-inverse flex flex-wrap items-center gap-3 rounded-card p-5">
+            <div className="surface-inverse glow-inverse flex flex-wrap items-center gap-3 rounded-card p-5">
               <Button variant="inverse">{k.inverse}</Button>
               <Button variant="inverse" startIcon={<Wallet aria-hidden="true" />}>
                 {k.addFunds}
@@ -420,19 +440,51 @@ export default function UiKitPage() {
                 <StatusBadge key={s} kind="account" status={s} label={statusLabel(t, "account", s)} />
               ))}
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Badge tone="outline" shape="tag">
-                {t.serviceType.imei}
-              </Badge>
-              <Badge tone="neutral" shape="tag">
-                {t.serviceType.server}
-              </Badge>
-              <Badge tone="inverse" shape="tag">
-                {t.serviceType.remote}
-              </Badge>
-              <Badge tone="neutral" shape="tag" icon={<Smartphone aria-hidden="true" />}>
-                {t.serviceType.file}
-              </Badge>
+            <div className="grid gap-2">
+              <p className="text-small text-ink-subtle">{k.accentBadges}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="accent" icon={<Sparkles aria-hidden="true" />}>
+                  {k.featured}
+                </Badge>
+                <Badge tone="accent" shape="tag">
+                  {k.newItem}
+                </Badge>
+                <Badge tone="inverse">EN</Badge>
+                <Badge tone="neutral" shape="tag">
+                  {t.serviceType.server}
+                </Badge>
+                <Badge tone="outline" shape="tag">
+                  {t.serviceType.imei}
+                </Badge>
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <p className="text-small text-ink-subtle">{k.typeMarks}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                {serviceTypes.map((type) => (
+                  <TypeBadge key={type} type={type} t={t} />
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {serviceTypes.map((type) => {
+                  const Icon = serviceTypeIcons[type];
+                  return (
+                    <span key={type} aria-hidden="true" className={`grid size-12 place-items-center rounded-control ${serviceTypeTiles[type]}`}>
+                      <Icon className="size-6" strokeWidth={1.75} />
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <p className="text-small text-ink-subtle">{k.accentFamily}</p>
+              <div className="flex flex-wrap items-center gap-4">
+                <a href={base} className="font-semibold text-accent-ink underline underline-offset-4 hover:decoration-2">
+                  {k.accentLink}
+                </a>
+                <p className="rounded-control bg-accent-soft px-3 py-2 text-small font-semibold text-accent-ink">{k.accentTint}</p>
+                <span aria-hidden="true" className="h-6 w-1 rounded-full bg-accent" />
+              </div>
             </div>
           </CardBody>
         </Card>

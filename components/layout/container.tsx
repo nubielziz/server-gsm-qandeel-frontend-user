@@ -34,7 +34,11 @@ export type SectionProps = {
   children: ReactNode;
 };
 
-/** A vertical block of a page with an optional heading row. Spacing between sections: use `grid gap-8` on the parent. */
+/**
+ * A vertical block of a page with an optional heading row. Spacing between sections: use `grid gap-8` on the parent. The
+ * title has a short accent bar before it (4px wide, the height of the capitals, decision 018), so the sections of a page
+ * read as one coloured system; the bar is decoration and the heading's text is unchanged.
+ */
 export function Section({ title, description, actions, headingId, reveal, className, children }: SectionProps) {
   return (
     <section aria-labelledby={title ? headingId : undefined} className={cn("grid gap-4", className)}>
@@ -42,7 +46,8 @@ export function Section({ title, description, actions, headingId, reveal, classN
         <div className={cn("flex flex-wrap items-end justify-between gap-x-4 gap-y-2", reveal && "reveal")}>
           <div className="min-w-0">
             {title ? (
-              <h2 id={headingId} className="text-heading text-ink">
+              <h2 id={headingId} className="flex items-start gap-2.5 text-heading text-ink">
+                <span aria-hidden="true" className="mt-[0.3em] h-[0.73em] w-1 shrink-0 rounded-full bg-accent" />
                 {title}
               </h2>
             ) : null}

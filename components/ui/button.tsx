@@ -1,6 +1,6 @@
 // Button and ButtonLink: the only way to draw a button in pages. Server-compatible (no hooks).
 // Motion (globals.css, "Button motion"): every variant eases its colours and presses to 0.97 (`btn-motion`); the
-// primary rises 1px with a soft shadow on hover (`btn-lift`), the secondary's border turns ink and it rises a little
+// primary (blue) rises 1px with a soft shadow on hover (`btn-lift`), the secondary's border turns ink and it rises a little
 // (`btn-lift-soft`); ghost, inverse and danger only change their background; the link's underline grows. An end icon
 // leans 3px towards the end of the line on hover; a start icon stays. Disabled or busy buttons
 // never move.
@@ -19,7 +19,7 @@ const base =
   "[&_svg]:size-[1.125em] [&_svg]:shrink-0";
 
 const variants: Record<ButtonVariant, string> = {
-  /** Filled with the primary colour (near-black in light, near-white in dark): the main action of a screen. */
+  /** Filled with the primary colour (the blue, white text): the main action of a screen. */
   primary: "btn-lift rounded-control bg-primary text-on-primary hover:bg-primary-raised active:bg-primary-raised",
   /** White with a border: the secondary action next to a primary. */
   secondary: "btn-lift-soft rounded-control border border-line-strong bg-surface text-ink hover:border-ink active:bg-surface-muted",
@@ -29,8 +29,8 @@ const variants: Record<ButtonVariant, string> = {
   inverse: "rounded-control bg-plate text-on-plate hover:bg-plate-raised active:bg-plate-raised",
   /** Destructive action. */
   danger: "rounded-control bg-danger text-on-inverse hover:bg-danger-strong active:bg-danger-strong",
-  /** Looks like an underlined link, behaves like a button. */
-  link: "touch-target rounded-badge text-ink underline decoration-1 underline-offset-4 hover:decoration-2",
+  /** Looks like an underlined link, behaves like a button. Coloured text, so it is `accent-ink` (4.5:1 on a page or card). */
+  link: "touch-target rounded-badge text-accent-ink underline decoration-1 underline-offset-4 hover:decoration-2",
 };
 
 const sizes: Record<ButtonSize, string> = {

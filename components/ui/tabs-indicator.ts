@@ -1,5 +1,5 @@
 // The motion of link tabs (components/ui/tabs.tsx, tabs-nav.tsx; owner, 2026-11-15) as plain functions: unit-tested.
-// - The indicator (the underline, or the black pill of `variant="pill"`) slides AND resizes to the new tab with transforms
+// - The indicator (the underline, or the blue pill of `variant="pill"`) slides AND resizes to the new tab with transforms
 //   only: three pieces, a start cap, a middle and an end cap, each moved with `translate` and the middle stretched with
 //   `scale` (a round cap never stretches, so the pill keeps its round ends while it changes width). All three run on the
 //   same transition, so they stay joined at every frame; the middle reaches `SEAM` px under each cap so no hairline shows.

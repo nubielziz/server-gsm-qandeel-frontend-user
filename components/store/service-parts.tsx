@@ -37,7 +37,7 @@ export function Accordion({ items }: { items: { id: string | number; question: s
           <div className="pb-5">
             <Markdown source={demoteHeadings(item.answerMd)} />
             {item.href ? (
-              <Link href={item.href} className="touch-target mt-3 inline-flex text-small font-semibold text-ink underline underline-offset-4">
+              <Link href={item.href} className="touch-target mt-3 inline-flex text-small font-semibold text-accent-ink underline underline-offset-4">
                 {item.openLabel}
               </Link>
             ) : null}

@@ -604,7 +604,7 @@ export function CheckoutForm({
               {!account ? (
                 <p className="text-small text-ink-subtle sm:col-span-2">
                   {labels.you.haveAccount}{" "}
-                  <Link href={signInHref} className="font-semibold text-ink underline underline-offset-4">
+                  <Link href={signInHref} className="font-semibold text-accent-ink underline underline-offset-4">
                     {labels.you.signIn}
                   </Link>
                 </p>

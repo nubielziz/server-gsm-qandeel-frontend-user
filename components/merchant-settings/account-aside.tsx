@@ -105,7 +105,7 @@ export async function SecurityShortcuts() {
         </ul>
         <Link
           href={base}
-          className="mt-3 inline-flex min-h-11 items-center text-body font-semibold text-ink underline underline-offset-4"
+          className="mt-3 inline-flex min-h-11 items-center text-body font-semibold text-accent-ink underline underline-offset-4"
         >
           {t.manage}
         </Link>

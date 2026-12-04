@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, ChevronRight, LayoutGrid } from "lucide-react";
 import { categoryHref } from "@/components/layout/category-menu";
-import { Logo, serviceTypeIcons } from "@/components/store/service-art";
+import { Logo, serviceTypeIcons, serviceTypeTiles } from "@/components/store/service-art";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { StoreCategory } from "@/lib/api/types";
@@ -26,7 +26,7 @@ function Column({ children }: { children: ReactNode }) {
   return <div className="hidden xl:col-start-1 xl:flex xl:w-56 xl:me-3">{children}</div>;
 }
 
-/** The mark of a row: the logo the name contains, else the icon of the category's service type on a soft tile. */
+/** The mark of a row: the logo the name contains, else the icon of the category's service type on a tile in the type's hue. */
 function Mark({ category }: { category: StoreCategory }) {
   const mark = categoryMark(category);
   if (mark.kind === "logo") {
@@ -38,7 +38,7 @@ function Mark({ category }: { category: StoreCategory }) {
   }
   const Icon = serviceTypeIcons[mark.type];
   return (
-    <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-control bg-surface-sunken text-ink-muted [&_svg]:size-4">
+    <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-control [&_svg]:size-4 ${serviceTypeTiles[mark.type]}`}>
       <Icon />
     </span>
   );
@@ -67,7 +67,7 @@ export function TopCategories({ categories, t }: { categories: StoreCategory[]; 
             </li>
           ))}
         </ul>
-        <Link href={sitePath("/services")} className={`${LAST_ROW} gap-1.5 text-small font-semibold text-ink transition-colors hover:bg-surface-muted -outline-offset-2`}>
+        <Link href={sitePath("/services")} className={`${LAST_ROW} gap-1.5 text-small font-semibold text-accent-ink transition-colors hover:bg-surface-muted -outline-offset-2`}>
           {t.viewAll}
           <ArrowRight aria-hidden="true" className="size-4" />
         </Link>

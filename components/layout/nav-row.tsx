@@ -1,5 +1,5 @@
 "use client";
-// NavRow: the desktop nav row of the shop header and its one black pill. The pill sits behind the current page's link
+// NavRow: the desktop nav row of the shop header and its one blue pill. The pill sits behind the current page's link
 // (`aria-current="page"`, set by NavLink); on pages without one, such as the home page, it is hidden. On a client
 // navigation it slides and resizes to the new link (a CSS transition on `translate` and `width`, globals.css `.nav-pill`),
 // and the links' text turns white or grey when the pill covers half of them (`data-pill-on`, timing in nav-pill-timing.ts), so the colour follows the slide.

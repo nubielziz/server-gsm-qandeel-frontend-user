@@ -15,6 +15,7 @@ import { ArrowRight, TriangleAlert } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { PageTransition } from "@/components/layout/page-transition";
 import { Alert } from "@/components/ui/alert";
+import { TypeBadge } from "@/components/merchant/type-badge";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { ButtonLink } from "@/components/ui/button";
@@ -118,9 +119,7 @@ async function ServiceContent({ params }: { params: Promise<{ slug: string }> })
           />
           <div className="grid gap-4 p-5 sm:p-6">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="inverse" shape="tag">
-                {c.serviceType[service.type]}
-              </Badge>
+              <TypeBadge type={service.type} t={c} />
             </div>
             <h1 className="text-title text-ink">{service.title}</h1>
             {service.summary ? <p className="max-w-2xl text-subheading font-normal text-ink-muted">{service.summary}</p> : null}

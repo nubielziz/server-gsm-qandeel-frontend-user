@@ -69,7 +69,8 @@ function Mark({ tone, box }: { tone: "default" | "inverse"; box: keyof typeof MA
       aria-hidden="true"
       className={cn(
         "grid size-9 shrink-0 place-items-center rounded-[10px] text-[0.6875rem] font-extrabold leading-none tracking-wide",
-        tone === "inverse" ? "bg-plate text-on-plate" : "bg-primary text-on-primary",
+        // The logo's plate stays neutral (ink on the page's colour), whatever the colour of the controls.
+        tone === "inverse" ? "bg-plate text-on-plate" : "bg-ink text-surface",
       )}
     >
       IH

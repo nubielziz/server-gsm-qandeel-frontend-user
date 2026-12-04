@@ -358,7 +358,7 @@ export function SessionView({
   }
 
   const termsLink = (href: string, text: string) => (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-4">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-accent-ink underline underline-offset-4">
       {text}
       <span className="sr-only"> ({labels.consent.newTab})</span>
     </a>
@@ -625,7 +625,7 @@ export function SessionView({
             </p>
           )}
           <p className="text-center">
-            <Link href={p("/support")} className="touch-target inline-flex text-small font-semibold text-ink underline underline-offset-4">
+            <Link href={p("/support")} className="touch-target inline-flex text-small font-semibold text-accent-ink underline underline-offset-4">
               {labels.errors.contactSupport}
             </Link>
           </p>

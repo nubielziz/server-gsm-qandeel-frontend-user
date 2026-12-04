@@ -1,4 +1,4 @@
-// When the text of the nav row's links changes colour while the black pill slides (components/layout/nav-row.tsx).
+// When the text of the nav row's links changes colour while the blue pill slides (components/layout/nav-row.tsx).
 // The pill moves on a CSS transition (`translate` and `width`, --duration-slow, --ease-glide). A link's text turns
 // white when the moving pill covers half of the link and back to grey when it covers less than half, so the text is
 // never white on the light row, nor dark on the pill, for more than a frame or two. Plain module (no DOM): unit-tested.

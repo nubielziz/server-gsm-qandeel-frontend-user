@@ -1,5 +1,5 @@
 // StoreHeader (mockup "E-Commerce"): logo, search, currency, account area, then a nav row (the service-type links "IMEI services",
-// "Server services", "Rent services", "File services" and "Remote services", and the other links) whose black pill marks the current page's
+// "Server services", "Rent services", "File services" and "Remote services", and the other links) whose blue pill marks the current page's
 // link and slides to the next one (components/layout/nav-row.tsx); on pages without a current link (the home page) it is
 // hidden. "All services" and "All categories" left the row on 2026-12-01 (owner); the phone drawer keeps both.
 // A type link opens the catalog filtered to that type (`/services?type=imei`...). Its path is the one of "All services",

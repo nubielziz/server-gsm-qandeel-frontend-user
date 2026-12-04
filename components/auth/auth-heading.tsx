@@ -25,4 +25,4 @@ export function StepHeading({ title, text }: { title: string; text: string }) {
 
 /** Underlined text link with a 44px tall hit area (the style of the auth footer links). */
 export const authLinkClass =
-  "inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4 decoration-1 hover:decoration-2";
+  "inline-flex min-h-11 items-center font-semibold text-accent-ink underline underline-offset-4 decoration-1 hover:decoration-2";

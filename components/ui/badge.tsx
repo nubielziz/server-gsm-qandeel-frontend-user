@@ -2,20 +2,33 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export type BadgeTone = "neutral" | "success" | "warning" | "danger" | "inverse" | "outline";
+export type BadgeTone = "neutral" | "success" | "warning" | "danger" | "accent" | "inverse" | "outline";
 
-/** Tint of each tone (background + text meet 4.5:1). */
-export const badgeToneClasses: Record<BadgeTone, string> = {
+/** The five service types, each with its own hue (`--color-type-*`, globals.css): the tones of a service type's mark. */
+export type TypeTone = "imei" | "server" | "remote" | "file" | "rent";
+
+/**
+ * Tint of each tone (background + text meet 4.5:1, scripts/check-contrast.mjs). `accent` is the blue tint for a neutral
+ * note that marks something positive or new ("Featured"); `inverse` is the solid blue; the five type tones are for the
+ * mark of a service type and nothing else.
+ */
+export const badgeToneClasses: Record<BadgeTone | TypeTone, string> = {
   neutral: "bg-surface-sunken text-ink-muted",
   success: "bg-success-soft text-success-ink",
   warning: "bg-warning-soft text-warning-ink",
   danger: "bg-danger-soft text-danger-ink",
+  accent: "bg-accent-soft text-accent-ink",
   inverse: "bg-primary text-on-primary",
   outline: "border border-line-strong bg-surface text-ink-muted",
+  imei: "bg-type-imei-soft text-type-imei-ink",
+  server: "bg-type-server-soft text-type-server-ink",
+  remote: "bg-type-remote-soft text-type-remote-ink",
+  file: "bg-type-file-soft text-type-file-ink",
+  rent: "bg-type-rent-soft text-type-rent-ink",
 };
 
 export type BadgeProps = Omit<ComponentProps<"span">, "children"> & {
-  tone?: BadgeTone;
+  tone?: BadgeTone | TypeTone;
   /** Icon (lucide element) before the text; sized automatically. */
   icon?: ReactNode;
   /** `pill` (fully rounded, default) or `tag` (6px radius). */
