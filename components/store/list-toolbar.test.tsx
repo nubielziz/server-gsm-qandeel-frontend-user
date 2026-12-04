@@ -35,7 +35,12 @@ const draw = (over: Partial<ListToolbarProps> = {}) => renderToStaticMarkup(crea
 describe("ListToolbar", () => {
   it("is one GET search form to the page, with no sort control and no filters button", () => {
     const html = draw();
-    expect(html).toMatch(/<form[^>]*action="\/en\/services"[^>]*method="get"[^>]*role="search"/);
+    // The attributes are read one by one: the order React writes them in is not part of the page.
+    const form = /<form[^>]*>/.exec(html)?.[0] ?? "";
+    expect(form).toContain('action="/en/services"');
+    expect(form).toContain('method="get"');
+    expect(form).toContain('role="search"');
+    expect(html.match(/<form/g)).toHaveLength(1);
     expect(html).not.toContain("Sort by");
     expect(html).not.toContain("Filters");
   });
