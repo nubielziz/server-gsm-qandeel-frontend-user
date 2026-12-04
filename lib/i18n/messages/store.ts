@@ -61,43 +61,15 @@ export const store = {
       label: "Chat with us on WhatsApp",
       opensNewTab: "opens WhatsApp in a new tab",
     },
-    featured: {
-      title: "Featured services",
-    },
     browse: {
       title: "Shop by brand or carrier",
     },
-    how: {
-      title: "How it works",
-      step1Title: "Choose a service",
-      step1Text: "Find the service for your device by brand, carrier or country.",
-      step2Title: "Pay securely",
-      step2Text: "Enter your device details and pay. The price and tax are locked for 30 minutes.",
-      step3Title: "Track your order",
-      step3Text: "Follow your order from payment to delivery on its page in My orders.",
-    },
-    bestSellers: {
-      title: "Best sellers",
-    },
-    newArrivals: {
-      title: "New arrivals",
-    },
-    collections: {
-      title: "Featured collections",
-      kinds: {
-        brand: "Brand",
-        country: "Country",
-        network: "Carrier",
-      },
-      from: "From",
-      ctaLabel: "Explore collection: {name}",
-      /** "View all 393 services" */
-      viewAll: "View all {services}",
-      viewAllLabel: "View all {services} of {name}",
+    sections: {
+      scrollBack: "Scroll back",
+      scrollForward: "Scroll forward",
+      opensNewTab: "opens in a new tab",
     },
     products: {
-      title: "All services",
-      openCatalog: "Open the catalog",
       searchSubmit: "Search",
       showMore: "Show {count} more",
       showLess: "Show fewer",
@@ -106,40 +78,6 @@ export const store = {
       minPrice: "Minimum price",
       maxPrice: "Maximum price",
       priceChip: "Price: {from} to {to}",
-    },
-    explore: {
-      title: "More from IMEI-HUB",
-      merchants: {
-        tag: "For merchants",
-        title: "Resell at group prices",
-        point1: "Group prices",
-        point2: "Wallet",
-        point3: "API access",
-        cta: "Become a merchant",
-        artAlt: "A phone repair workbench",
-      },
-      help: {
-        tag: "Help center",
-        title: "Answers before you order",
-        point1: "Orders",
-        point2: "Unlocking",
-        point3: "Payments",
-        cta: "Open the help center",
-        artAlt: "An open notebook beside a smartphone",
-      },
-      support: {
-        tag: "Support",
-        title: "Talk to our team",
-        point1: "Open a ticket",
-        point2: "Answered by email",
-        point3: "No account needed",
-        cta: "Contact support",
-        artAlt: "A headset on a desk",
-      },
-    },
-    empty: {
-      title: "No services are listed yet",
-      text: "New services will appear here soon.",
     },
   },
 

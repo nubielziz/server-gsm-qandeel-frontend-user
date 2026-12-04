@@ -813,6 +813,86 @@ export async function ensureListingImage(slug: string, publicFile: string): Prom
   return uploaded.body.imageUrl;
 }
 
+// ── Home sections: the rows staff build for the shop's home page (backend decision 089, shop decision 019) ──────────────
+
+/** A section as the console routes answer it (`HomeSection` of `/admin/home-sections`): what the specs read of it. */
+export interface HomeSectionRow {
+  id: number;
+  title: string;
+  kind: "services" | "images";
+  source: "manual" | "featured" | "popular" | "newest" | "category" | null;
+  categoryId: number | null;
+  serviceLimit: number | null;
+  isActive: boolean;
+  sort: number;
+  services: { id: number; name: string }[];
+  images: { id: number; title: string; linkUrl: string | null; imageUrl: string; imageWidth: number; imageHeight: number }[];
+}
+
+/** The body of `POST /admin/home-sections`. A `services` section defaults to `manual` and 8 services; `serviceIds` only with `manual`. */
+export interface HomeSectionInput {
+  title: string;
+  kind: "services" | "images";
+  source?: "manual" | "featured" | "popular" | "newest" | "category";
+  categoryId?: number;
+  serviceLimit?: number;
+  serviceIds?: number[];
+}
+
+/** Every title a spec gives its sections starts with this, so a section left behind by a run that died can be found and removed. */
+export const E2E_SECTION_PREFIX = "E2E ";
+
+/** `POST /admin/home-sections`: the section goes last and is active. The title must start with `E2E_SECTION_PREFIX`. */
+export async function createHomeSection(input: HomeSectionInput): Promise<HomeSectionRow> {
+  if (!input.title.startsWith(E2E_SECTION_PREFIX)) throw new Error(`A spec's home section title starts with "${E2E_SECTION_PREFIX}": ${input.title}`);
+  return (await adminCall<HomeSectionRow>("POST", "/admin/home-sections", { json: input })).body;
+}
+
+/**
+ * Adds a picture to a section of kind `images`: uploads a file of `public/images/` as `POST /admin/home-sections/:id/images`
+ * (multipart parts `file`, `title`, and `linkUrl` when given). The picture goes last. Answers the whole section.
+ */
+export async function addSectionPicture(sectionId: number, publicFile: string, title: string, linkUrl?: string): Promise<HomeSectionRow> {
+  const bytes = readFileSync(join(__dirname, "..", "public", "images", publicFile));
+  const form = new FormData();
+  form.set("file", new Blob([new Uint8Array(bytes)], { type: "image/jpeg" }), publicFile);
+  form.set("title", title);
+  if (linkUrl) form.set("linkUrl", linkUrl);
+  return (await adminCall<HomeSectionRow>("POST", `/admin/home-sections/${sectionId}/images`, { form })).body;
+}
+
+/** `DELETE /admin/home-sections/:id` (its picks and picture rows go with it; a section that is already gone is not an error). */
+export async function deleteHomeSection(id: number): Promise<void> {
+  await adminCall("DELETE", `/admin/home-sections/${id}`, { allow: [404] });
+}
+
+/** Deletes every section a spec made and left behind (the title starts with `E2E_SECTION_PREFIX`). Only those: staff's own stay. */
+export async function removeE2eHomeSections(): Promise<number> {
+  const rows = (await adminCall<HomeSectionRow[]>("GET", "/admin/home-sections")).body;
+  const mine = rows.filter((row) => row.title.startsWith(E2E_SECTION_PREFIX));
+  for (const row of mine) await deleteHomeSection(row.id);
+  return mine.length;
+}
+
+/**
+ * Makes a section, runs `run` with it and deletes it again, also when `run` fails: the home page holds at most 12 sections and
+ * the demo database starts with three, so a spec never leaves its own behind. `pictures` are added to an `images` section first
+ * (a file of `public/images/`, the title, the link when there is one), and `run` gets the section as the console then reports it.
+ */
+export async function withHomeSection<T>(
+  input: HomeSectionInput,
+  run: (section: HomeSectionRow) => Promise<T>,
+  pictures: { file: string; title: string; linkUrl?: string }[] = [],
+): Promise<T> {
+  let section = await createHomeSection(input);
+  try {
+    for (const picture of pictures) section = await addSectionPicture(section.id, picture.file, picture.title, picture.linkUrl);
+    return await run(section);
+  } finally {
+    await deleteHomeSection(section.id);
+  }
+}
+
 // ── Notifications ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Who a campaign goes to: one account, of either rank. */

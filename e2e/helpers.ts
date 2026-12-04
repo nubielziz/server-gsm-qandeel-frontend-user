@@ -147,6 +147,22 @@ export async function stubTurnstile(page: Page) {
   );
 }
 
+/** The region of a home page section, named by its title (`Section` of components/store/home-sections). */
+export const sectionOf = (page: Page, title: string) => page.getByRole("region", { name: title, exact: true });
+
+/**
+ * Opens the home page until the section titled `title` is on it. The site caches the sections for up to 30 s (the `catalog`
+ * profile), so a section staff just made shows after the cache refreshes: reload inside `toPass` (F03 rules).
+ */
+export async function openUntilSection(page: Page, title: string): Promise<Locator> {
+  const section = sectionOf(page, title);
+  await expect(async () => {
+    await page.goto("/en");
+    await expect(section).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 90_000, intervals: [5_000] });
+  return section;
+}
+
 /** `page.goto`, then wait until the first form control is hydrated: React resets a controlled input that was filled before hydration. */
 export async function go(page: Page, url: string) {
   await page.goto(url);

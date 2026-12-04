@@ -12,6 +12,8 @@ import type {
   HelpArticle,
   HelpArticleDetail,
   HomeBanner,
+  HomeSection,
+  HomeSectionsQuery,
   LegacySlug,
   LegacySlugKind,
   StoreCategory,
@@ -72,6 +74,21 @@ export async function listHomeBanners(): Promise<HomeBanner[]> {
   cacheTag("store-home-banners");
   const body = await apiPublicGet<{ banners: HomeBanner[] }>("/store/v1/home-banners");
   return Array.isArray(body?.banners) ? body.banners : [];
+}
+
+/**
+ * `GET /store/v1/home-sections`: the sections staff built for the home page below the hero (rows of service cards priced in
+ * `currency`, rows of promotion pictures), active ones in their order. Tagged `store-services` as well: the cards are
+ * services. Throws like every read here, so a failed read is never cached: the home page catches it and shows no sections
+ * (components/store/home-sections). The array is not checked here: `readHomeSections` (lib/store/home-sections.ts) does.
+ */
+export async function listHomeSections(currency: string): Promise<HomeSection[]> {
+  "use cache";
+  cacheLife("catalog");
+  cacheTag("store-home-sections", "store-services");
+  const query: HomeSectionsQuery = { currency };
+  const body = await apiPublicGet<{ sections: HomeSection[] }>("/store/v1/home-sections", { query });
+  return Array.isArray(body?.sections) ? body.sections : [];
 }
 
 /** `GET /store/v1/services/:slug` in one currency; `null` when the service has no page under this slug. */

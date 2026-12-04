@@ -1,23 +1,12 @@
-// Parts of the home page below the hero (mockup "E-Commerce"; the hero is components/store/home-hero): brand tiles, "how
-// it works" and the destination banners. They show only what the API can do: browse, track an order, open a ticket,
-// become a merchant. No cart, favourites, stock or order counts. Card art is the owner's files
-// (docs/IMAGE-PROMPTS.md); until a file exists the card keeps its plain lit surface.
+// Parts of the home page below the hero (the hero is components/store/home-hero): the brand tiles, "the companies strip under the
+// hero". The sections staff manage below them are components/store/home-sections.
 import Link from "next/link";
-import { Headset, LayoutGrid, LifeBuoy, ListOrdered, Signal, Store, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { LayoutGrid, Signal } from "lucide-react";
 import { initialsOf } from "@/components/ui/avatar";
-import { ButtonLink } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
-import type { StoreMessages } from "@/lib/i18n/messages/store";
-import { siteImage } from "@/lib/site-images";
 import { sitePath } from "@/lib/site-path";
-import { BannerArt, OutlineTag, linkArrow as arrow, litSurface } from "./banner";
-import { ServiceCardMiniSkeleton } from "./service-card";
 import { Logo, logoFile } from "./service-art";
-
-type Home = StoreMessages["home"];
 
 const tileClasses =
   "group flex h-full flex-col items-center justify-center gap-0.5 rounded-card border border-line bg-surface px-3 py-3.5 text-center shadow-card " +
@@ -107,150 +96,5 @@ export function CatalogTilesSkeleton({ count = 8 }: { count?: number }) {
         </div>
       ))}
     </div>
-  );
-}
-
-/** The heading row of a panel card: an icon, the `h2` and an optional link on the end side (mockup "Best Sellers"). */
-export function PanelHeading({ id, icon, title, action }: { id: string; icon: ReactNode; title: string; action?: ReactNode }) {
-  return (
-    <div className="flex min-h-10 items-center justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-2.5 [&_svg]:size-5 [&_svg]:shrink-0">
-        {icon}
-        <h2 id={id} className="text-heading text-ink">
-          {title}
-        </h2>
-      </div>
-      {action}
-    </div>
-  );
-}
-
-/**
- * A panel card with a heading row (`PanelHeading`) and a body that fills the card: the "Best sellers" list beside "How
- * it works". `id` names the heading, so the card is a region with the panel's title as its name.
- */
-export function HomePanel({ id, icon, title, action, children }: { id: string; icon: ReactNode; title: string; action?: ReactNode; children: ReactNode }) {
-  return (
-    // reveal: the panel fades and rises in as one block (its cards then do not reveal again, globals.css).
-    <Card as="section" aria-labelledby={id} className="reveal p-5 sm:p-6">
-      <PanelHeading id={id} icon={icon} title={title} action={action} />
-      <div className="mt-3 flex flex-1 flex-col">{children}</div>
-    </Card>
-  );
-}
-
-/**
- * The grid of dense cards (`ServiceCardMini`): two columns on a phone, four from `md` up. `flex-1` fills a panel's body.
- * `reveal-grid`: the cards fade and rise in as they scroll into view (globals.css; not again inside a revealing panel).
- */
-const MINI_GRID = "reveal-grid grid flex-1 grid-cols-2 gap-3 md:grid-cols-4";
-
-/** Dense cards in a row: the best sellers panel and the new arrivals section. */
-export function MiniGrid({ children }: { children: ReactNode }) {
-  return <div className={MINI_GRID}>{children}</div>;
-}
-
-/** `MiniGrid` while the catalog loads: the same grid of cards of the same size. */
-export function MiniGridSkeleton({ count }: { count: number }) {
-  return (
-    <div className={MINI_GRID}>
-      {Array.from({ length: count }, (_, i) => (
-        <ServiceCardMiniSkeleton key={i} />
-      ))}
-    </div>
-  );
-}
-
-/**
- * "How it works": three numbered steps in a panel card. `stack` lists them under each other from `xl` up (beside the
- * "Best sellers" panel); `row` keeps them side by side (when the panel stands alone).
- */
-export function HowItWorks({ t, layout }: { t: Home["how"]; layout: "stack" | "row" }) {
-  const steps = [
-    { title: t.step1Title, text: t.step1Text },
-    { title: t.step2Title, text: t.step2Text },
-    { title: t.step3Title, text: t.step3Text },
-  ];
-  const stack = layout === "stack";
-  return (
-    <Card as="section" aria-labelledby="home-how" className="reveal h-full p-5 sm:p-6">
-      <PanelHeading id="home-how" icon={<ListOrdered aria-hidden="true" />} title={t.title} />
-      <ol className={cn("mt-3 grid flex-1 gap-x-8 md:grid-cols-3", stack && "xl:grid-cols-1")}>
-        {steps.map((step, i) => (
-          <li
-            key={step.title}
-            className={cn(
-              "flex gap-3.5 border-line py-3 max-md:not-first:border-t",
-              stack && "xl:items-center xl:not-first:border-t",
-            )}
-          >
-            <span className="num grid size-7 shrink-0 place-items-center rounded-full bg-primary text-small font-bold text-on-primary" aria-hidden="true">
-              {i + 1}
-            </span>
-            <div className="min-w-0">
-              <h3 className="text-body font-bold text-ink">{step.title}</h3>
-              <p className="mt-0.5 text-small text-ink-muted">{step.text}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </Card>
-  );
-}
-
-type Banner = {
-  key: "merchants" | "help" | "support";
-  tone: "inverse" | "light";
-  file: string;
-  icon: LucideIcon;
-  href: string;
-};
-
-/**
- * Three banners to the other parts of the site: merchants, help center, support. With the Help Center switched off
- * (`helpCenter` false, decision 014) the help banner is left out and the two others share the row.
- */
-export function DestinationBanners({ t, helpCenter = true }: { t: Home["explore"]; helpCenter?: boolean }) {
-  const banners: Banner[] = [
-    { key: "merchants", tone: "inverse", file: "home-merchants.jpg", icon: Store, href: sitePath("/become-a-merchant") },
-    ...(helpCenter ? [{ key: "help", tone: "light", file: "home-help.jpg", icon: LifeBuoy, href: sitePath("/help") } satisfies Banner] : []),
-    { key: "support", tone: "light", file: "home-support.jpg", icon: Headset, href: sitePath("/support") },
-  ];
-  return (
-    <ul className={cn("reveal-grid grid gap-4", banners.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
-      {banners.map(({ key, tone, file, icon: Icon, href }) => {
-        const m = t[key];
-        const inverse = tone === "inverse";
-        // With the owner's image the text keeps to the start side; without it an icon marks the corner instead.
-        const hasArt = siteImage(file) !== null;
-        return (
-          <li key={key}>
-            <Card tone={inverse ? "inverse" : "default"} radius="card" className={cn("relative h-full overflow-hidden", litSurface(file, tone))}>
-              <BannerArt file={file} alt={m.artAlt} sizes="(min-width: 1024px) 14rem, 45vw" tone={tone} className="w-[45%]" />
-              <div className={cn("relative flex flex-1 flex-col items-start gap-2.5 p-5 sm:p-6", hasArt && "max-w-[68%]")}>
-                <div className="flex w-full items-center justify-between gap-3">
-                  <OutlineTag tone={tone}>{m.tag}</OutlineTag>
-                  {hasArt ? null : <Icon aria-hidden="true" className={cn("size-5", inverse ? "text-on-inverse-muted" : "text-ink-subtle")} />}
-                </div>
-                <h3 className={cn("mt-1 text-heading", inverse ? "text-on-inverse" : "text-ink")}>{m.title}</h3>
-                {/* Dot-separated points. Each dot hangs before its item, so the one that starts a line is clipped away. */}
-                <div className="overflow-hidden">
-                  <ul className={cn("-ms-4 flex flex-wrap text-small", inverse ? "text-on-inverse-muted" : "text-ink-muted")}>
-                    {[m.point1, m.point2, m.point3].map((point) => (
-                      <li key={point} className="relative ps-4 before:absolute before:start-1.5 before:content-['·']">
-                        {point}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <ButtonLink href={href} variant={inverse ? "inverse" : "secondary"} size="sm" className="mt-2" endIcon={arrow}>
-                  {m.cta}
-                </ButtonLink>
-              </div>
-            </Card>
-          </li>
-        );
-      })}
-    </ul>
   );
 }

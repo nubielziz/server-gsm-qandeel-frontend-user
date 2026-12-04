@@ -69,13 +69,11 @@ function documentLoads(page: Page): string[] {
 const visibleSkeletons = (page: Page) => page.locator("main .skeleton:visible");
 
 test.describe("content in the prefetch (P3.1, P3.2, P3.3)", () => {
-  test("an All services link: the catalog's first page shows on the click", async ({ page, isMobile }) => {
+  test("an All services link: the catalog's first page shows on the click", async ({ page }) => {
     const rsc = trackRsc(page);
     await page.goto("/en");
-    // The hero's quick link (desktop) or the featured section's "View all" (phones).
-    const link = isMobile
-      ? page.getByRole("region", { name: "Featured services" }).getByRole("link", { name: "View all" })
-      : page.getByRole("region", { name: "Quick Links" }).getByRole("link", { name: /^All Services/ });
+    // The hero's quick link: on every screen (a 2 x 2 grid on phones). The sections below it are staff's, so a spec cannot rely on one.
+    const link = page.getByRole("region", { name: "Quick Links" }).getByRole("link", { name: /^All Services/ });
     // The header's links are NavLinks: the shell's link is replaced when its <Suspense> resolves, and the nav row marks
     // itself `data-pill` once it is hydrated and has placed its pill (components/layout/nav-row.tsx). Wait for that, or the
     // locator can resolve the replaced link.

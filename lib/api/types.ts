@@ -31,6 +31,17 @@ export type ServiceAvailability = StoreServiceCard["availability"];
 export type StoreQuantityRule = StoreServiceDetail["quantity"];
 /** One banner of `GET /store/v1/home-banners` (active ones only, in order); `imageUrl` is a `/store/v1/media/` path. */
 export type HomeBanner = S.GetStoreV1HomeBannersResponse["banners"][number];
+export type HomeSectionsQuery = S.GetStoreV1HomeSectionsQuery;
+/** One section row of `GET /store/v1/home-sections` as the generated schema writes it. Use `HomeSection`, which types the cards. */
+type HomeSectionRow = S.GetStoreV1HomeSectionsResponse["sections"][number];
+/**
+ * One section of the home page below the hero (active ones only, in the staff's order). A `services` section holds the cards
+ * of `GET /store/v1/services`, exactly (`StoreServiceCard`, the type the service cards draw), priced in the asked currency;
+ * an `images` section holds promotion pictures. `kind` says which of `services` and `images` is filled.
+ */
+export type HomeSection = Omit<HomeSectionRow, "services"> & { services: StoreServiceCard[] };
+/** One picture of an `images` section: `imageUrl` is a `/store/v1/media/` path, `width` and `height` are its pixels. */
+export type HomeSectionImage = HomeSectionRow["images"][number];
 export type HelpArticle = S.GetStoreV1HelpResponse[number];
 export type HelpArticleDetail = S.GetStoreV1HelpBySlugResponse;
 /** What kind of old address `GET /store/v1/legacy-slugs/:kind/:slug` looks up: a service, a content page or a help article. */

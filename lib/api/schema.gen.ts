@@ -1868,6 +1868,101 @@ export type GetStoreV1HomeBannersResponse = {
   }>;
 };
 
+// ── GET /store/v1/home-sections — List the home page sections
+export type GetStoreV1HomeSectionsQuery = {
+  /** The currency to show prices in (one `GET /store/v1/config` lists). Default: USD. */
+  currency?: string;
+};
+/** 200 */
+export type GetStoreV1HomeSectionsResponse = {
+  sections: Array<{
+    /** Numeric record id. */
+    id: Id;
+    /** The heading of the section. */
+    title: string;
+    /** `services`: one row of service cards; `images`: a row of promotion pictures. */
+    kind: "services" | "images";
+    /** Where the cards of a `services` section come from; `null` for an `images` section. */
+    source: "manual" | "featured" | "popular" | "newest" | "category" | null;
+    /** The group of a `category` section (the shape of a service card's `category`), else `null`. */
+    category: {
+      /** Numeric record id. */
+      id: Id;
+      /** `<id>-<words>`: only the number before the first hyphen counts. */
+      slug: string;
+      /** The category name. */
+      name: string;
+    } | null;
+    /** The cards of a `services` section, the row shape of `GET /store/v1/services`; `[]` for an `images` section. */
+    services: Array<{
+      /** The service id: what `POST /store/v1/checkout-sessions` takes as `serviceId`. */
+      id: Id;
+      slug: string;
+      title: string;
+      summary: string;
+      brand: string;
+      /** The carrier or network the service unlocks (empty when none). */
+      network: string;
+      /** The country the service is for (empty when none). */
+      country: string;
+      isFeatured: boolean;
+      type: "imei" | "server" | "remote" | "file" | "rent";
+      /** How long it takes, as text (English, or the supplier's own words). */
+      deliveryTime: string;
+      /** The catalog category of the service (what `GET /store/v1/categories` lists). */
+      category: {
+        /** Numeric record id. */
+        id: Id;
+        /** `<id>-<words>`: only the number before the first hyphen counts. */
+        slug: string;
+        /** The category name. */
+        name: string;
+      };
+      /** `in_stock`: the available inventory codes cover the smallest order, so it is delivered at once; `on_request`: processed after the order. Both can be bought. Never a count. */
+      availability: "in_stock" | "on_request";
+      /** The expected delivery time in minutes (the service SLA); the site formats it. */
+      deliveryMinutes: number;
+      /** A delivery note that replaces `deliveryMinutes` on screen; `''` when none. */
+      etaText: string;
+      /** When the page first went on the site; never resets. `null` for pages from before it was recorded. */
+      listedAt: IsoDateTime | null;
+      /** The picture of the service: a root-relative path `/store/v1/media/<sha256>.<jpg|png|webp>` (immutable, cached for a year); `null` when it has none (show the picture of the service type). */
+      imageUrl: string | null;
+      price: {
+        /** The currency of net, tax and gross. */
+        currency: string;
+        /** Units of the currency per 1 USD, the exchange markup included (8 decimals). */
+        fxRate: Decimal;
+        /** The price before tax. */
+        net: Money;
+        /** Decimal string with exactly 4 fraction digits, 0 or more. */
+        tax: Money;
+        /** What the buyer pays: net plus tax. */
+        gross: Money;
+        /** The tax rate in percent (0 when the buyer gave no country or it has no tax). */
+        taxRate: Decimal;
+        /** The country the tax was worked out for. */
+        taxCountry: string | null;
+      };
+    }>;
+    /** The pictures of an `images` section in the staff's order; `[]` for a `services` section. */
+    images: Array<{
+      /** Numeric record id. */
+      id: Id;
+      /** The alt text of the picture. */
+      title: string;
+      /** A path on the site or an `https` address; `null` when the picture has no link. */
+      linkUrl: string | null;
+      /** A root-relative path `/store/v1/media/<sha256>.<jpg|png|webp>`. */
+      imageUrl: string;
+      /** Pixels of the picture. */
+      width: number;
+      /** Pixels of the picture. */
+      height: number;
+    }>;
+  }>;
+};
+
 // ── GET /store/v1/legacy-slugs/:kind/:slug — Resolve an old address
 export type GetStoreV1LegacySlugsByKindBySlugParams = {
   kind: "service" | "page" | "help";
@@ -3313,6 +3408,7 @@ export interface ApiRoutes {
   "GET /store/v1/help/:slug": { query: never; params: GetStoreV1HelpBySlugParams; body: never; response: GetStoreV1HelpBySlugResponse; status: 200 };
   "POST /store/v1/help/:slug/vote": { query: never; params: PostStoreV1HelpBySlugVoteParams; body: PostStoreV1HelpBySlugVoteBody; response: PostStoreV1HelpBySlugVoteResponse; status: 204 };
   "GET /store/v1/home-banners": { query: never; params: never; body: never; response: GetStoreV1HomeBannersResponse; status: 200 };
+  "GET /store/v1/home-sections": { query: GetStoreV1HomeSectionsQuery; params: never; body: never; response: GetStoreV1HomeSectionsResponse; status: 200 };
   "GET /store/v1/legacy-slugs/:kind/:slug": { query: never; params: GetStoreV1LegacySlugsByKindBySlugParams; body: never; response: GetStoreV1LegacySlugsByKindBySlugResponse; status: 200 };
   "POST /store/v1/marketing/unsubscribe/:token": { query: never; params: PostStoreV1MarketingUnsubscribeByTokenParams; body: never; response: PostStoreV1MarketingUnsubscribeByTokenResponse; status: 204 };
   "GET /store/v1/me": { query: never; params: never; body: never; response: GetStoreV1MeResponse; status: 200 };

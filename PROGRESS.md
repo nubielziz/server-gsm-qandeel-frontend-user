@@ -800,3 +800,30 @@ The UI kit (`/en/ui-kit`) shows the accent family, the accent badge and the five
 moved: the dark `themeColor` in `app/en/layout.test.ts` (`#0a0a0b` to `#0d0d0d`), the merchant rank chip in `overview-header.test.tsx` (`bg-primary` to `bg-accent-soft`).
 New tests: `components/ui/badge.test.tsx`, `components/merchant/type-badge.test.tsx`, `components/layout/container.test.tsx`, `components/store/banner.test.ts`. The lead
 looked at the home page, the sign-up page and the kit in both themes on a preview against the isolated demo API. Decision 006 stays for the mechanism of the two themes; its dark values and its monochrome look are replaced.
+
+## The home page is the hero, the brand tiles and the sections staff manage (2026-12-04, owner's request; `docs/decisions/019-home-sections.md`)
+
+**Page.** The owner asked for the hero and the companies strip to stay, the other blocks to go, and for horizontal sections the admin controls (a section named
+BLACK DISCOUNT with chosen services and how many; also pictures like the banner). `app/en/(store)/page.tsx` is now `HomeHeroRow`, `Tiles`, `HomeSections` (behind ONE
+`<Suspense>` with a skeleton of two card rows) and `WhatsAppFloat`. Removed: Featured, "How it works" with the best sellers, the featured collections, the new
+arrivals, the list of all services (its filters in the home URL no longer do anything) and the "More from IMEI-HUB" banners; `home-collections.tsx`,
+`home-products.tsx` and `HowItWorks`, `DestinationBanners`, `HomePanel`, `MiniGrid` of `home-parts.tsx` are deleted, and so are the texts only they used.
+**Read.** `listHomeSections(currency)` in `lib/api/public.ts` (`GET /store/v1/home-sections`, `"use cache"`, `cacheLife("catalog")`, tags `store-home-sections` and
+`store-services`, throws like the other reads so a failed read is not cached); `lib/store/home-sections.ts` checks the answer (known kind, at most 12 sections, a card
+or a picture of the media route with a size, links as the banner's) and gives the "View all" address of each source; a failed or malformed read shows the hero and the
+tiles only. The block for the route in `lib/api/schema.gen.ts` is written by hand in the generator's style and `types.ts` types `services` as `StoreServiceCard[]`;
+regenerate it after the backend merge.
+**Sections** (`components/store/home-sections/`). A services section is its title, "View all" (not for a manual pick) and ONE sideways row of full `ServiceCard`s
+(15rem on phones, 17rem from `sm`, so the price slot of decision 003, the art and the quick view work as in the catalog). A pictures section is its title and `next/image`
+tiles: 1 picture fills the row, 2 and 3 share it in columns from `md`, 4 to 6 (and every count on a phone) are tiles of about 22rem in the same sideways row; the tiles take
+the ratio of the first picture; links as the banner's (site path, `https://` in a new tab with "opens in a new tab"). The only client leaf is `scroll-row.tsx`: from `lg` up
+"Scroll back" and "Scroll forward" buttons scroll by about one view and hide at their end (the rules are the pure `row-edges.ts`); without JavaScript the row scrolls by
+touch, wheel and keyboard.
+**Checks:** typecheck and lint only (the owner's order: tests are written here and run by GitHub; the build and the e2e were not run). Pinned values moved:
+`lib/api/no-locale.test.ts` (14 cached reads, `listHomeSections` in the list of readers). New tests: `lib/store/home-sections.test.ts`,
+`components/store/home-sections/row-edges.test.ts`, `components/store/home-sections/home-sections.test.tsx`; `e2e/home-sections.spec.ts` is rewritten (sections made through
+the staff routes and deleted again; helpers `createHomeSection`, `addSectionPicture`, `withHomeSection`, `removeE2eHomeSections` in `e2e/admin.ts`, `openUntilSection` in
+`e2e/helpers.ts`), `e2e/store.spec.ts` and `e2e/prefetch-content.spec.ts` follow the new page. Left to the services page's change of the same day (decision 020): the exports the removed blocks leave without a caller (`catalogCollections`, `FeaturedCollection`,
+`pickCollections`, `collectionFilter`, `Collection` and their tests) and the last home address of `e2e/catalog-filters.spec.ts`. The slots `home-merchants`, `home-help` and
+`home-support` of `docs/IMAGE-PROMPTS.md` are no longer read (the file is the owner's: left as it is). The lead looked at the page on a desktop and a phone, in both themes,
+against the isolated demo API with the new backend: a hand-picked section, a pictures section and the three starting sections.

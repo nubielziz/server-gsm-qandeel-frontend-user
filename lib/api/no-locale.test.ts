@@ -82,7 +82,7 @@ describe("no read of lib/api sends a language", () => {
   });
 
   it("the cached reads of public.ts", async () => {
-    answer = { status: 200, body: { categories: [], popular: [], banners: [] } };
+    answer = { status: 200, body: { categories: [], popular: [], banners: [], sections: [] } };
     await publicReads.getStoreConfig();
     await publicReads.listStoreServices({ currency: "USD" });
     await publicReads.listStoreServices(EVERY_FILTER);
@@ -94,10 +94,11 @@ describe("no read of lib/api sends a language", () => {
     await publicReads.getHelpArticle("12-how-to");
     await publicReads.listPopularSearches();
     await publicReads.listHomeBanners();
+    await publicReads.listHomeSections("USD");
     answer = { status: 200, body: { path: "/help", slug: null } };
     await publicReads.getLegacySlug("help", "7-old-article");
     await publicReads.legacyPath("page", "old-page");
-    expect(urls).toHaveLength(13);
+    expect(urls).toHaveLength(14);
     expectNoLanguage(urls);
   });
 
@@ -109,6 +110,23 @@ describe("no read of lib/api sends a language", () => {
     expect(new URL(urls[0]).search).toBe("");
     answer = { status: 200, body: {} };
     expect(await publicReads.listHomeBanners()).toEqual([]);
+  });
+
+  it("the home sections: one request with the currency as the only query, the API's list as it is, none for a body without one", async () => {
+    const section = { id: 1, title: "Featured services", kind: "services", source: "featured", category: null, services: [], images: [] };
+    answer = { status: 200, body: { sections: [section] } };
+    expect(await publicReads.listHomeSections("JOD")).toEqual([section]);
+    expect(new URL(urls[0]).pathname).toBe("/store/v1/home-sections");
+    expect([...new URL(urls[0]).searchParams.entries()]).toEqual([["currency", "JOD"]]);
+    answer = { status: 200, body: {} };
+    expect(await publicReads.listHomeSections("USD")).toEqual([]);
+    answer = { status: 200, body: { sections: "none" } };
+    expect(await publicReads.listHomeSections("USD")).toEqual([]);
+  });
+
+  it("a failed read of the home sections throws (the home page catches it; a thrown read is never cached)", async () => {
+    answer = { status: 503, body: { status: 503, code: "MAINTENANCE", title: "Down" } };
+    await expect(publicReads.listHomeSections("USD")).rejects.toMatchObject({ status: 503 });
   });
 
   it("the per-visitor search", async () => {
@@ -128,6 +146,7 @@ describe("no read of lib/api sends a language", () => {
       "listContentPages",
       "listHelpArticles",
       "listHomeBanners",
+      "listHomeSections",
       "listPopularSearches",
       "listStoreCategories",
       "listStoreServices",
