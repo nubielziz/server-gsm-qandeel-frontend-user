@@ -811,8 +811,8 @@ arrivals, the list of all services (its filters in the home URL no longer do any
 **Read.** `listHomeSections(currency)` in `lib/api/public.ts` (`GET /store/v1/home-sections`, `"use cache"`, `cacheLife("catalog")`, tags `store-home-sections` and
 `store-services`, throws like the other reads so a failed read is not cached); `lib/store/home-sections.ts` checks the answer (known kind, at most 12 sections, a card
 or a picture of the media route with a size, links as the banner's) and gives the "View all" address of each source; a failed or malformed read shows the hero and the
-tiles only. The block for the route in `lib/api/schema.gen.ts` is written by hand in the generator's style and `types.ts` types `services` as `StoreServiceCard[]`;
-regenerate it after the backend merge.
+tiles only. `lib/api/schema.gen.ts` is regenerated from the merged backend contract (the block was first written by hand: only its comments differed); `types.ts` types
+`services` as `StoreServiceCard[]`.
 **Sections** (`components/store/home-sections/`). A services section is its title, "View all" (not for a manual pick) and ONE sideways row of full `ServiceCard`s
 (15rem on phones, 17rem from `sm`, so the price slot of decision 003, the art and the quick view work as in the catalog). A pictures section is its title and `next/image`
 tiles: 1 picture fills the row, 2 and 3 share it in columns from `md`, 4 to 6 (and every count on a phone) are tiles of about 22rem in the same sideways row; the tiles take

@@ -1878,13 +1878,11 @@ export type GetStoreV1HomeSectionsResponse = {
   sections: Array<{
     /** Numeric record id. */
     id: Id;
-    /** The heading of the section. */
     title: string;
-    /** `services`: one row of service cards; `images`: a row of promotion pictures. */
     kind: "services" | "images";
-    /** Where the cards of a `services` section come from; `null` for an `images` section. */
+    /** `null` when the kind is `images`. */
     source: "manual" | "featured" | "popular" | "newest" | "category" | null;
-    /** The group of a `category` section (the shape of a service card's `category`), else `null`. */
+    /** The group of a `category` section, in the shape of a service card's `category`; `null` for every other section. */
     category: {
       /** Numeric record id. */
       id: Id;
@@ -1893,7 +1891,7 @@ export type GetStoreV1HomeSectionsResponse = {
       /** The category name. */
       name: string;
     } | null;
-    /** The cards of a `services` section, the row shape of `GET /store/v1/services`; `[]` for an `images` section. */
+    /** The row shape of `GET /store/v1/services`, exactly; `[]` when the kind is `images`. */
     services: Array<{
       /** The service id: what `POST /store/v1/checkout-sessions` takes as `serviceId`. */
       id: Id;
@@ -1945,7 +1943,7 @@ export type GetStoreV1HomeSectionsResponse = {
         taxCountry: string | null;
       };
     }>;
-    /** The pictures of an `images` section in the staff's order; `[]` for a `services` section. */
+    /** `[]` when the kind is `services`. */
     images: Array<{
       /** Numeric record id. */
       id: Id;
@@ -2961,7 +2959,7 @@ export type GetStoreV1ServicesQuery = {
   _start?: number;
   /** Row after the last one to return (exclusive). Default _start + 25; a page holds at most 100 rows. */
   _end?: number;
-  /** Comma-separated sort fields. Allowed: relevance, featured, sort, title, popular, listedAt, price. Default: relevance desc, featured desc, sort asc, title asc. */
+  /** Comma-separated sort fields. Allowed: relevance, featured, sort, title, popular, listedAt, price, group. Default: relevance desc, featured desc, sort asc, title asc. */
   _sort?: string;
   /** Comma-separated directions (asc or desc), one per sort field in the same order. */
   _order?: string;
